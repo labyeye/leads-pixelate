@@ -2000,6 +2000,49 @@ function ConnectionTab({ toast }: { toast: any }) {
         </>
       )}
 
+      <details className="bg-muted/30 rounded-lg border border-border p-4 text-xs">
+        <summary className="cursor-pointer text-sm font-medium">
+          How to get WhatsApp ad enquiries in your Leads
+        </summary>
+        <ol className="list-decimal pl-5 mt-3 space-y-2 text-muted-foreground">
+          <li>
+            Go to developers.facebook.com → My Apps → Create App (type
+            "Business") and add the WhatsApp product.
+          </li>
+          <li>
+            In WhatsApp → API Setup, add your business number. A number already
+            used in the normal WhatsApp or WhatsApp Business app must be removed
+            from that app first.
+          </li>
+          <li>
+            In Meta Business Settings → System Users, create an admin system
+            user, assign it your app and WhatsApp account, then generate a
+            permanent token with whatsapp_business_messaging and
+            whatsapp_business_management.
+          </li>
+          <li>
+            Click "Connect WhatsApp" above and paste the token and your WhatsApp
+            Business Account ID (WABA ID).
+          </li>
+          <li>
+            In your Meta app → WhatsApp → Configuration, paste the Callback URL
+            and Verify Token shown on this page, click Verify and Save, then
+            subscribe to "messages". If you update your token later, the Verify
+            Token changes.
+          </li>
+          <li>Switch your Meta app to Live mode.</li>
+          <li>
+            In Ads Manager, create an ad with "WhatsApp" as the message
+            destination and select the same number.
+          </li>
+        </ol>
+        <p className="mt-3 text-muted-foreground">
+          A new number that messages you from your ad is added to Leads with
+          source "WhatsApp". Other messages appear in the WhatsApp Inbox, where
+          you can convert them to a lead.
+        </p>
+      </details>
+
       {}
       <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
         <DialogContent className="max-w-md">

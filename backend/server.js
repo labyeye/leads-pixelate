@@ -103,6 +103,8 @@ const app = express();
 
 app.set("trust proxy", 1);
 app.use(require("compression")());
+// API host should never appear in Google (GSC: "Crawled - currently not indexed")
+app.use((req, res, next) => { res.set("X-Robots-Tag", "noindex, nofollow"); next(); });
 
 app.use(
   helmet({
@@ -220,6 +222,11 @@ app.use("/api/crm/accounts", require("./utils/crmAccounts")("NESTLEADS_SECRET", 
 // Lets iOS trust this domain for passkeys (webcredentials) — see PASSKEY_RP_ID.
 app.get("/.well-known/apple-app-site-association", (req, res) =>
   res.json({ webcredentials: { apps: ["5UNNVWBHTU.com.nestleads"] } }),
+);
+
+// WebAuthn Related Origin Requests: lets the web app (leads.*) use the backend's RP ID.
+app.get("/.well-known/webauthn", (req, res) =>
+  res.json({ origins: require("./controllers/passkeyController").ORIGINS }),
 );
 
 app.use("/api/auth", authLimiter, require("./routes/authRoutes"));

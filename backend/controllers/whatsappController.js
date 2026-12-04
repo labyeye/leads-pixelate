@@ -617,6 +617,15 @@ exports.setup = asyncHandler(async (req, res) => {
       warning =
         "Saved, but could not read numbers for this WABA ID: " + err.message;
     }
+    // Without this Meta never sends this account's messages to our webhook.
+    const subRes = await fetch(`${WA_API}/${wabaId}/subscribed_apps`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+      .then((r) => r.json())
+      .catch((err) => ({ error: { message: err.message } }));
+    if (subRes.error)
+      warning = `${warning} Could not subscribe the app to your WhatsApp account: ${subRes.error.message}`.trim();
   }
 
   res.json({
@@ -1765,6 +1774,11 @@ exports.handleWebhook = asyncHandler(async (req, res) => {
     return res.sendStatus(403);
   res.status(200).json({ success: true });
   const body = req.body;
+  // WhatsApp profile name per sender, for leads created from ad enquiries.
+  const profileNames = {};
+  for (const e of body?.entry || [])
+    for (const ch of e.changes || [])
+      for (const c of ch.value?.contacts || []) profileNames[c.wa_id] = c.profile?.name;
   log.debug("WhatsApp webhook received", { object: body?.object });
   if (body?.object !== "whatsapp_business_account") return;
 
@@ -1929,13 +1943,39 @@ exports.handleWebhook = asyncHandler(async (req, res) => {
             .then(async (r) => {
               if (!r?.upsertedCount) return; // a repeat delivery of the same message
               const tail = String(fromPhone).slice(-10);
-              const lead = await Lead.findOne({
+              let lead = await Lead.findOne({
                 tenantId: tenant._id,
                 deletedAt: null,
-                phone: { $regex: `${tail}$` },
+                // tolerate spaces/dashes in how the lead's number was typed
+                phone: { $regex: `${tail.replace(/\D/g, "").split("").join("\\D*")}$` },
               })
                 .select("name assignedTo")
                 .lean();
+              // Click-to-WhatsApp ad enquiry: Meta attaches `referral` to the first message. New number -> new lead.
+              const ad = incomingMsg.referral;
+              if (!lead && ad) {
+                lead = await Lead.create({
+                  name: profileNames[fromPhone] || `+${fromPhone}`,
+                  phone: fromPhone,
+                  source: "WhatsApp",
+                  tenantId: tenant._id,
+                  facebookAdId: ad.source_type === "ad" ? ad.source_id : null,
+                  facebookAdName: ad.headline || null,
+                  customFields: {
+                    "Enquiry message": String(messageText || ""),
+                    "Ad headline": ad.headline || "",
+                    "Ad link": ad.source_url || "",
+                  },
+                  status: "PENDING CONTACT",
+                  statusHistory: [
+                    {
+                      status: "PENDING CONTACT",
+                      timestamp: new Date(),
+                      remarks: "Enquiry from Click-to-WhatsApp ad",
+                    },
+                  ],
+                });
+              }
               const payload = {
                 tenantId: tenant._id,
                 type: "whatsapp_reply",

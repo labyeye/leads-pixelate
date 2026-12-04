@@ -21,6 +21,7 @@ const RP_ID = process.env.PASSKEY_RP_ID || "leads-backend.pixelatenest.com";
 const RP_NAME = "NestLeads";
 const ORIGINS = [
   `https://${RP_ID}`,
+  "https://leads.pixelatenest.com", // web app
   ...(process.env.CLIENT_URL || "").split(","),
   ...(process.env.PASSKEY_ORIGINS || "").split(","),
 ]
@@ -308,6 +309,7 @@ const resetVerify = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  ORIGINS,
   resetOptions,
   resetVerify,
   registerOptions,
