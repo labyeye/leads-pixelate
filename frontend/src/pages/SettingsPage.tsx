@@ -1291,6 +1291,21 @@ export default function SettingsPage() {
     (t: any) => (!t.adminOnly || isAdminOrAbove) && (!t.ownerOnly || isOwner),
   );
 
+  // Saved right away: people refresh after uploading and never press "Save".
+  const saveLogo = async (logoUrl: string) => {
+    try {
+      await settingsAPI.update({ logoUrl });
+      setSettings((prev: any) => ({ ...prev, logoUrl }));
+      toast({ title: logoUrl ? "Logo saved" : "Logo removed" });
+    } catch (e: any) {
+      toast({
+        title: "Could not save logo",
+        description: e.message || "Try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1318,10 +1333,11 @@ export default function SettingsPage() {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#fff"; // JPEG has no transparency; without this it turns black
+      ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
 
-      const compressed = canvas.toDataURL("image/jpeg", 0.75);
-      setSettings((prev: any) => ({ ...prev, logoUrl: compressed }));
+      saveLogo(canvas.toDataURL("image/jpeg", 0.75));
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
@@ -1330,9 +1346,7 @@ export default function SettingsPage() {
     img.src = objectUrl;
   };
 
-  const handleRemoveLogo = () => {
-    setSettings((prev: any) => ({ ...prev, logoUrl: "" }));
-  };
+  const handleRemoveLogo = () => saveLogo("");
 
   return (
     <AppLayout title="Settings">

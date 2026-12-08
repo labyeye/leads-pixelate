@@ -338,6 +338,23 @@ export default function InvoiceDesigner({
     }
   };
 
+  // A newly uploaded image is saved right away, so a refresh doesn't lose it.
+  const images = [
+    ...tpl.blocks.flatMap((b: any) => [
+      b.props.logoSrc,
+      b.props.signatureSrc,
+      b.props.src,
+    ]),
+    ...tpl.floats.map((f) => f.src),
+  ].filter(Boolean) as string[];
+  const imagesKey = images.join("|");
+  const seenImages = useRef(new Set(images));
+  useEffect(() => {
+    const added = images.some((src) => !seenImages.current.has(src));
+    images.forEach((src) => seenImages.current.add(src));
+    if (added && dirty) save();
+  }, [imagesKey]);
+
   const previewPdf = async () => {
     const tab = window.open("", "_blank"); // opened inside the click so popup blockers allow it
     setPreviewing(true);
