@@ -1664,8 +1664,8 @@ async function deliverQuotation({ wa, phoneNumberId, phone, q, template, variabl
   const components = buildTemplateComponents(template, variableMapping, pseudoLead, media);
   const blank = components.find((c) => c.type === "body")?.parameters.findIndex((p) => !String(p.text).trim());
   if (blank >= 0) {
-    res.status(400);
-    throw new Error(`Template variable {{${blank + 1}}} is empty`);
+    // no `res` here (also used by the auto-send); the error handler reads statusCode
+    throw Object.assign(new Error(`Template variable {{${blank + 1}}} is empty`), { statusCode: 400 });
   }
   const result = await sendWaMessage(
     resolvedPhoneNumberId,

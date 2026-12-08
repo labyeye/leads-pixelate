@@ -15,7 +15,7 @@ const friendly = (v) =>
       : v.message;
 
 const errorHandler = (err, req, res, next) => {
-  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  let statusCode = res.statusCode === 200 ? err.statusCode || 500 : res.statusCode;
   let message = err.message;
 
   log.error(message, { path: `${req.method} ${req.originalUrl}` });

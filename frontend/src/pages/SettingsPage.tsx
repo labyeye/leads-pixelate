@@ -632,9 +632,12 @@ export default function SettingsPage() {
     fetchRoles();
   }, []);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   const fetchSettings = async () => {
     try {
       setLoading(true);
+      setLoadFailed(false);
       const res = await settingsAPI.get();
       setIsOwner(!!res.isOwner);
       setSettings({
@@ -661,6 +664,13 @@ export default function SettingsPage() {
         );
       }
     } catch (error: any) {
+      // Saving the blank form below would overwrite the real settings, so Save is blocked.
+      setLoadFailed(true);
+      toast({
+        title: "Could not load settings",
+        description: "Refresh the page. Saving is off until they load.",
+        variant: "destructive",
+      });
       setSettings({
         companyName: tenant?.name || "",
         companyGST: "",
@@ -1344,6 +1354,7 @@ export default function SettingsPage() {
       toast({ title: "Could not read image", variant: "destructive" });
     };
     img.src = objectUrl;
+    e.target.value = ""; // picking the same file again must still fire
   };
 
   const handleRemoveLogo = () => saveLogo("");
@@ -1461,7 +1472,7 @@ export default function SettingsPage() {
               isAdminOrAbove && (
                 <button
                   onClick={handleSave}
-                  disabled={saving}
+                  disabled={saving || loadFailed}
                   className={cn(
                     "nb-btn px-5 py-2 text-sm font-medium text-white border-2 border-black flex items-center gap-2",
                     saving
@@ -1590,7 +1601,7 @@ export default function SettingsPage() {
                       Company Logo
                     </label>
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 border-2 border-black bg-gray-50 flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="w-32 h-14 p-1 border-2 border-black bg-white flex items-center justify-center shrink-0 overflow-hidden">
                         {settings?.logoUrl ? (
                           <img
                             src={settings.logoUrl}
@@ -1603,7 +1614,7 @@ export default function SettingsPage() {
                       </div>
                       {isAdminOrAbove && (
                         <label className="nb-btn cursor-pointer px-3 py-2 bg-white border-2 border-black text-xs font-medium uppercase tracking-widest">
-                          Upload
+                          {settings?.logoUrl ? "Change" : "Upload"}
                           <input
                             type="file"
                             accept="image/png,image/jpeg,image/svg+xml,image/webp"
