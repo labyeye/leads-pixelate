@@ -2156,3 +2156,142 @@ export const legalAPI = {
     return r.data ?? r;
   },
 };
+
+/* ---------- Tasks ---------- */
+
+export type TaskStatus = "todo" | "in_progress" | "review" | "done";
+export type TaskPriority = "low" | "medium" | "high" | "urgent";
+
+export interface TaskRecipients {
+  assignees: boolean;
+  creator: boolean;
+  client: boolean;
+  custom: string[];
+}
+export interface TaskCondition {
+  field: string;
+  op: string;
+  value: any;
+}
+export interface TaskAlertRule {
+  _id?: string;
+  name: string;
+  enabled: boolean;
+  trigger: string;
+  offsetMinutes: number;
+  repeat: "once" | "daily";
+  conditions: TaskCondition[];
+  email: {
+    enabled: boolean;
+    templateKey: string;
+    subject: string;
+    body: string;
+    to: TaskRecipients;
+  };
+  whatsapp: {
+    enabled: boolean;
+    templateKey: string;
+    text: string;
+    waTemplateId: string | null;
+    vars: string[];
+    to: TaskRecipients;
+  };
+}
+export interface TaskAttachment {
+  _id?: string;
+  kind: "file" | "image" | "video" | "audio" | "link" | "note";
+  name: string;
+  url: string;
+  note?: string;
+  size?: number;
+}
+export interface TaskItem {
+  _id: string;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assignees: { _id: string; name: string; email?: string; phone?: string }[];
+  createdBy?: { _id: string; name: string };
+  startDate: string | null;
+  dueDate: string | null;
+  completedAt: string | null;
+  tags: string[];
+  checklist: { _id?: string; text: string; done: boolean }[];
+  attachments: TaskAttachment[];
+  client: any;
+  lead: any;
+  alerts: TaskAlertRule[];
+  comments: { _id: string; userName: string; text: string; createdAt: string }[];
+  createdAt: string;
+}
+export interface TaskLibraryItem {
+  key: string;
+  name: string;
+  category: string;
+  trigger: string;
+  emoji: string;
+  subject: string;
+  email: string;
+  whatsapp: string;
+  waVars: string[];
+}
+export interface TaskEmailSettings {
+  enabled: boolean;
+  configured: boolean;
+  provider: string;
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  fromName: string;
+  verifiedAt: string | null;
+  lastError: string;
+}
+export interface TaskWaTemplate {
+  _id: string;
+  displayName: string;
+  name: string;
+  variableCount: number;
+  bodyText: string;
+}
+
+export const tasksAPI = {
+  getAll: (params?: Record<string, string>) => {
+    const query = params ? "?" + new URLSearchParams(params).toString() : "";
+    return request<{ success: boolean; count: number; data: TaskItem[] }>(`/tasks${query}`);
+  },
+  getStats: () =>
+    request<{
+      success: boolean;
+      data: { total: number; open: number; overdue: number; dueToday: number; done: number; mine: number };
+    }>("/tasks/stats"),
+  getById: (id: string) => request<{ success: boolean; data: TaskItem }>(`/tasks/${id}`),
+  create: (data: Record<string, any>) =>
+    request<{ success: boolean; data: TaskItem }>("/tasks", { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: Record<string, any>) =>
+    request<{ success: boolean; data: TaskItem }>(`/tasks/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  setStatus: (id: string, status: TaskStatus) =>
+    request<{ success: boolean; data: TaskItem }>(`/tasks/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  delete: (id: string) => request<{ success: boolean }>(`/tasks/${id}`, { method: "DELETE" }),
+  addComment: (id: string, text: string) =>
+    request<{ success: boolean; data: any }>(`/tasks/${id}/comments`, { method: "POST", body: JSON.stringify({ text }) }),
+  getAlertLog: (id: string) => request<{ success: boolean; data: any[] }>(`/tasks/${id}/alert-log`),
+  sendAlertNow: (id: string, ruleId: string) =>
+    request<{ success: boolean; message: string; data: { sent: number } }>(`/tasks/${id}/alerts/${ruleId}/send`, { method: "POST" }),
+  getLibrary: () =>
+    request<{
+      success: boolean;
+      data: { variables: { key: string; label: string }[]; library: TaskLibraryItem[]; waTemplates: TaskWaTemplate[] };
+    }>("/tasks/library"),
+  getEmailSettings: () => request<{ success: boolean; data: TaskEmailSettings }>("/tasks/email-settings"),
+  saveEmailSettings: (data: Record<string, any>) =>
+    request<{ success: boolean; data: TaskEmailSettings; message: string }>("/tasks/email-settings", { method: "PUT", body: JSON.stringify(data) }),
+  testEmail: (to?: string) =>
+    request<{ success: boolean; message: string }>("/tasks/email-settings/test", { method: "POST", body: JSON.stringify({ to }) }),
+  disconnectEmail: () => request<{ success: boolean }>("/tasks/email-settings", { method: "DELETE" }),
+  getWhatsappInfo: () =>
+    request<{ success: boolean; data: { connected: boolean; numbers: { label: string; phoneNumber: string }[] } }>("/tasks/whatsapp-info"),
+  testWhatsapp: (phone: string, waTemplateId?: string) =>
+    request<{ success: boolean; message: string }>("/tasks/whatsapp-test", { method: "POST", body: JSON.stringify({ phone, waTemplateId }) }),
+};

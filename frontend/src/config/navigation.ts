@@ -35,6 +35,8 @@ import {
   FolderOpen,
   Activity,
   Workflow,
+  ListChecks,
+  Mail,
 } from "lucide-react";
 import { WhatsAppNavIcon } from "@/components/icons/WhatsAppIcon";
 import { LinkedInIcon } from "@/components/icons/LinkedInIcon";
@@ -102,6 +104,37 @@ const allGroups: NavGroup[] = [
         href: "/followup-calendar",
         icon: Clock,
         roles: ["super_admin", "admin", "sales_executive"],
+      },
+    ],
+  },
+  {
+    label: "Productivity",
+    items: [
+      {
+        title: "Tasks",
+        href: "/tasks",
+        icon: ListChecks,
+        roles: ["super_admin", "admin", "sales_executive", "service_manager", "accountant"],
+        children: [
+          {
+            title: "All Tasks",
+            href: "/tasks",
+            icon: ClipboardList,
+            roles: ["super_admin", "admin", "sales_executive", "service_manager", "accountant"],
+          },
+          {
+            title: "Email",
+            href: "/tasks/email",
+            icon: Mail,
+            roles: ["super_admin", "admin"],
+          },
+          {
+            title: "WhatsApp",
+            href: "/tasks/whatsapp",
+            icon: WhatsAppNavIcon,
+            roles: ["super_admin", "admin"],
+          },
+        ],
       },
     ],
   },

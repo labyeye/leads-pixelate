@@ -33,6 +33,13 @@ const DEFAULT_PERMISSIONS = {
     service_manager: { create: false, read: true, update: true, delete: false },
     accountant: { create: false, read: true, update: false, delete: false },
   },
+  Tasks: {
+    super_admin: { create: true, read: true, update: true, delete: true },
+    admin: { create: true, read: true, update: true, delete: true },
+    sales_executive: { create: true, read: true, update: true, delete: false },
+    service_manager: { create: true, read: true, update: true, delete: false },
+    accountant: { create: true, read: true, update: true, delete: false },
+  },
   Quotations: {
     super_admin: { create: true, read: true, update: true, delete: true },
     admin: { create: true, read: true, update: true, delete: true },

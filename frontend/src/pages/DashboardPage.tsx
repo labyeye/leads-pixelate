@@ -5,6 +5,9 @@ import { dashboardAPI } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { KpiCard } from "@/components/dashboard/KpiCard";
+import { MiniCalendar } from "@/components/dashboard/MiniCalendar";
+import { UpcomingTasks } from "@/components/dashboard/UpcomingTasks";
+import { usePermission } from "@/hooks/usePermission";
 import { LeadsGeoMap } from "@/components/dashboard/LeadsGeoMap";
 import {
   BarChart,
@@ -722,6 +725,7 @@ const NbTooltip = ({ active, payload, label }: any) => {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { can } = usePermission();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [period] = useState<Period>("week");
@@ -1333,6 +1337,15 @@ export default function DashboardPage() {
       </div>
 
       <LeadsGeoMap />
+
+      {can("Tasks", "read") && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 mb-4">
+          <div className="xl:col-span-4">
+            <MiniCalendar canCreate={can("Tasks", "create")} />
+          </div>
+          <UpcomingTasks className="xl:col-span-8" />
+        </div>
+      )}
 
       {/* Recent leads + live performance in one row */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">

@@ -503,6 +503,39 @@ exports.sendFunnelMessage = async function sendFunnelMessage(tenantId, step, lea
   return r?.messages?.[0]?.id || "";
 };
 
+// One task alert to one phone, over the tenant's own connected WhatsApp. `waTemplateId` sends an approved
+// Meta template (works for anyone, any time); otherwise `text` goes as plain text, which WhatsApp only
+// delivers inside the contact's 24-hour window. Throws with a readable reason.
+exports.sendTaskMessage = async function sendTaskMessage(tenantId, rawPhone, { text = "", waTemplateId = null, vars = [] } = {}) {
+  const tenant = await Tenant.findById(tenantId);
+  const wa = tenant?.integrations?.whatsapp;
+  if (!wa?.isConnected || !wa.accessToken) throw new Error("WhatsApp is not connected");
+  const phone = formatPhone(rawPhone);
+  if (!phone) throw new Error("Not a valid phone number");
+  const phoneNumberId = wa.phoneNumbers?.[0]?.phoneNumberId;
+  if (!phoneNumberId) throw new Error("No WhatsApp number is connected");
+  const accessToken = decrypt(wa.accessToken);
+
+  if (waTemplateId) {
+    const t = await WhatsappTemplate.findOne({ _id: waTemplateId, tenantId, status: "APPROVED" });
+    if (!t) throw new Error("WhatsApp template is missing or not approved");
+    const params = vars.slice(0, t.variableCount || 0).map((v) => ({ type: "text", text: String(v || "-") }));
+    const r = await sendWaMessage(phoneNumberId, accessToken, phone, t.metaTemplateName || t.name, t.language, params.length ? [{ type: "body", parameters: params }] : []);
+    await recordOutgoing({ tenantId, phone, text: renderTemplateText(t, params.length ? [{ type: "body", parameters: params }] : []), result: r, source: "automation" });
+    return;
+  }
+
+  if (!String(text).trim()) throw new Error("Message is empty");
+  const res = await fetch(`${WA_API}/${phoneNumberId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ messaging_product: "whatsapp", to: phone, type: "text", text: { body: String(text).slice(0, 4000) } }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || "WhatsApp rejected the message (plain text only works within 24h of the contact's last message - use an approved template)");
+  await recordOutgoing({ tenantId, phone, text, result: data, source: "automation" });
+};
+
 exports.getAutomations = asyncHandler(async (req, res) => {
   const tenant = await Tenant.findOne(getTenantQuery(req.user));
   const saved = tenant?.integrations?.whatsapp?.automations || {};

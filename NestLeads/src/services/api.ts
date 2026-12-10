@@ -1551,3 +1551,27 @@ export const notificationsAPI = {
       body: JSON.stringify({ fcmToken }),
     }),
 };
+
+// ---------- Tasks ----------
+export const tasksAPI = {
+  getAll: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<{ success: boolean; count: number; data: any[] }>(`/tasks${qs}`);
+  },
+  getById: (id: string) => request<{ success: boolean; data: any }>(`/tasks/${id}`),
+  create: (data: any) =>
+    request<{ success: boolean; data: any }>('/tasks', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: any) =>
+    request<{ success: boolean; data: any }>(`/tasks/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  setStatus: (id: string, status: string) =>
+    request<{ success: boolean; data: any }>(`/tasks/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  delete: (id: string) => request<{ success: boolean }>(`/tasks/${id}`, { method: 'DELETE' }),
+  addComment: (id: string, text: string) =>
+    request<{ success: boolean; data: any }>(`/tasks/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    }),
+};

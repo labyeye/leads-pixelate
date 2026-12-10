@@ -22,6 +22,8 @@ import LeadsBarChart from '../components/LeadsBarChart';
 import { SlideIn, CountUp, CountText } from '../components/motion';
 import UserAvatar from '../components/UserAvatar';
 import LeadsGeoMap from '../components/LeadsGeoMap';
+import MiniCalendar from '../components/MiniCalendar';
+import MyTasksCard from '../components/MyTasksCard';
 import { PieChart, LineChart } from 'react-native-gifted-charts';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -420,6 +422,20 @@ export default function DashboardScreen({ navigation }: any) {
                 </SlideIn>
               );
             })()}
+
+          <SlideIn delay={480} style={{ marginTop: 12 }}>
+            <MiniCalendar
+              width={SCREEN_WIDTH - 28}
+              onAdd={() => navigation?.navigate('More', { screen: 'Tasks', params: { new: true } })}
+              onOpenTask={t => navigation?.navigate('More', { screen: 'Tasks', params: { open: t._id } })}
+            />
+          </SlideIn>
+          <SlideIn delay={500} style={{ marginTop: 12 }}>
+            <MyTasksCard
+              onOpen={t => navigation?.navigate('More', { screen: 'Tasks', params: { open: t._id } })}
+              onViewAll={() => navigation?.navigate('More', { screen: 'Tasks' })}
+            />
+          </SlideIn>
 
           <SlideIn delay={520} style={[styles.section, { marginTop: 12 }]}>
             <Text style={styles.sectionLabel}>WHERE LEADS COME FROM</Text>

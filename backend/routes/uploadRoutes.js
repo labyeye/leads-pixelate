@@ -12,7 +12,7 @@ const storage = multer.diskStorage({
   },
 });
 
-const ALLOWED_EXT = new Set([".jpeg", ".jpg", ".png", ".gif", ".webp", ".mp4", ".mov", ".m4v", ".pdf", ".doc", ".docx"]);
+const ALLOWED_EXT = new Set([".jpeg", ".jpg", ".png", ".gif", ".webp", ".mp4", ".mov", ".m4v", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".csv", ".txt", ".zip", ".mp3", ".m4a", ".wav", ".webm"]);
 
 const upload = multer({
   storage,
@@ -24,7 +24,7 @@ const upload = multer({
     const ok = ALLOWED_EXT.has(ext);
     ok
       ? cb(null, true)
-      : cb(new Error("Only images, videos, PDFs and Word docs are allowed"));
+      : cb(new Error("This file type is not allowed (images, videos, audio, PDF, Office docs, CSV, TXT and ZIP are)"));
   },
 });
 

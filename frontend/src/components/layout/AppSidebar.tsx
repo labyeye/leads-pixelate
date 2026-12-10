@@ -67,7 +67,8 @@ function NavNode({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const isWa = item.href.startsWith("/whatsapp");
+  const isWa =
+    item.href.startsWith("/whatsapp") || item.href === "/tasks/whatsapp";
   const active = location.pathname === item.href;
 
   if (item.children?.length) {

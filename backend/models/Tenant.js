@@ -189,6 +189,20 @@ const tenantSchema = new mongoose.Schema(
           },
         ],
       },
+      // Sender mailbox for task alerts: the client's own email + app password (SMTP). The password is
+      // AES-encrypted (utils/encryption) and never returned to the browser.
+      taskEmail: {
+        enabled: { type: Boolean, default: false },
+        provider: { type: String, default: "gmail" },
+        host: { type: String, default: "" },
+        port: { type: Number, default: 587 },
+        secure: { type: Boolean, default: false },
+        user: { type: String, default: "" },
+        pass: { type: String, default: "" },
+        fromName: { type: String, default: "" },
+        verifiedAt: { type: Date, default: null },
+        lastError: { type: String, default: "" },
+      },
     },
     leadsTableColumns: {
       type: mongoose.Schema.Types.Mixed,

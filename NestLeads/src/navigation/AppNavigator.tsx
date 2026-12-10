@@ -20,6 +20,7 @@ import LeadDetailScreen from '../screens/LeadDetailScreen';
 import AddLeadScreen from '../screens/AddLeadScreen';
 import FiltersScreen from '../screens/FiltersScreen';
 import ClientsScreen from '../screens/ClientsScreen';
+import TasksScreen from '../screens/TasksScreen';
 import QuotationsScreen from '../screens/QuotationsScreen';
 import QuotationFormScreen from '../screens/QuotationFormScreen';
 import RolesPermissionsScreen from '../screens/RolesPermissionsScreen';
@@ -88,6 +89,7 @@ const CampaignManagementOverviewScreenAnim = withSlideUp(CampaignManagementOverv
 const CampaignReportsScreenAnim = withSlideUp(CampaignReportsScreen);
 const CampaignsScreenAnim = withSlideUp(CampaignsScreen);
 const ClientsScreenAnim = withSlideUp(ClientsScreen);
+const TasksScreenAnim = withSlideUp(TasksScreen);
 const CreatePostScreenAnim = withSlideUp(CreatePostScreen);
 const FacebookAdCampaignsScreenAnim = withSlideUp(FacebookAdCampaignsScreen);
 const FacebookAdSetsScreenAnim = withSlideUp(FacebookAdSetsScreen);
@@ -162,6 +164,7 @@ export type MoreStackParamList = {
   Users: undefined;
   Integrations: undefined;
   Clients: undefined;
+  Tasks: { open?: string; new?: boolean; due?: string } | undefined;
   Quotations: undefined;
   QuotationForm: { quotation?: any } | undefined;
   RolesPermissions: undefined;
@@ -258,6 +261,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="Users" component={UsersScreenAnim} />
       <MoreStack.Screen name="Integrations" component={IntegrationsScreenAnim} />
       <MoreStack.Screen name="Clients" component={ClientsScreenAnim} />
+      <MoreStack.Screen name="Tasks" component={TasksScreenAnim} />
       <MoreStack.Screen name="Quotations" component={QuotationsScreenAnim} />
       <MoreStack.Screen name="QuotationForm" component={QuotationFormScreenAnim} />
       <MoreStack.Screen

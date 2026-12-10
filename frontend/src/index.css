@@ -765,6 +765,10 @@ main .grid > a > .border-2 {
 :nth-child(11) { --i: 10; }
 :nth-child(n + 12) { --i: 11; }
 
+@keyframes nb-grow { from { transform: scaleY(0); } to { transform: none; } }
+.nb-grow { transform-origin: bottom; animation: nb-grow 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.nb-fade { animation: nb-fade 0.3s ease backwards; }
+
 /* list rows inside dashboard panels: .nb-list > * */
 .nb-list > * {
   animation: nb-slide-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;

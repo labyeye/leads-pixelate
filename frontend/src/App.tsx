@@ -87,6 +87,11 @@ const CampaignManagementOverviewPage = lazy(
 const AccountSecurityPage = lazy(() => import("./pages/AccountSecurityPage"));
 const CampaignBuilderPage = lazy(() => import("./pages/CampaignBuilderPage"));
 const ApiKeysPage = lazy(() => import("./pages/ApiKeysPage"));
+const TasksPage = lazy(() => import("./pages/TasksPage"));
+const TaskEmailSetupPage = lazy(() => import("./pages/TaskEmailSetupPage"));
+const TaskWhatsappSetupPage = lazy(
+  () => import("./pages/TaskWhatsappSetupPage"),
+);
 const SupportPage = lazy(() => import("./pages/SupportPage"));
 import NotFound from "./pages/NotFound";
 import { NotificationProvider } from "@/components/ui/Notification";
@@ -202,6 +207,30 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tasks"
+          element={
+            <ProtectedRoute>
+              <TasksPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tasks/email"
+          element={
+            <ProtectedRoute>
+              <TaskEmailSetupPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tasks/whatsapp"
+          element={
+            <ProtectedRoute>
+              <TaskWhatsappSetupPage />
             </ProtectedRoute>
           }
         />

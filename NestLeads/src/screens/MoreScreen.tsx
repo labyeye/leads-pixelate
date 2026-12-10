@@ -34,6 +34,11 @@ type MenuItem = {
 
 const GROUPS: { title: string; color: string; screens: string[] }[] = [
   {
+    title: 'Productivity',
+    color: '#FFDE00',
+    screens: ['Tasks'],
+  },
+  {
     title: 'Sales & Billing',
     color: PRIMARY,
     screens: [
@@ -89,6 +94,13 @@ const MENU_ITEMS: MenuItem[] = [
     screen: 'AICallingSettings',
     color: PRIMARY,
     adminOnly: true,
+  },
+  {
+    icon: 'checkmark-circle-outline',
+    label: 'Tasks',
+    sub: 'Board, list, calendar & insights',
+    screen: 'Tasks',
+    color: PRIMARY,
   },
   {
     icon: 'briefcase-outline',
