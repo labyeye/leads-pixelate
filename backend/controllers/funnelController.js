@@ -12,7 +12,7 @@ const FIELD_KEYS = [
   "perf_top", "perf_leaderboard",
   "perf_period", "perf_new", "perf_won", "perf_dropped", "perf_pending", "perf_active", "perf_followups", "perf_winrate",
 ];
-const ROLES = ["super_admin", "admin", "sales_executive", "service_manager", "accountant"];
+const ROLES = ["super_admin", "admin", "sales_executive", "service_manager", "accountant", "sales_manager", "marketing_manager", "telecaller"];
 const int = (v, lo, hi, d) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(Math.max(n, lo), hi) : d;

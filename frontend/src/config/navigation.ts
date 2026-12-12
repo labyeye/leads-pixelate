@@ -567,6 +567,32 @@ const allGroups: NavGroup[] = [
   },
 ];
 
+// New tiers are derived from the table above instead of editing ~80 role lists.
+// sales_manager: everything sales_executive sees. telecaller: calling basics only.
+// marketing_manager: Social + Campaigns (whole groups), plus dashboard/tasks/reports.
+(function grantExtraTiers() {
+  const walk = (items: NavItem[], f: (i: NavItem) => void) =>
+    items.forEach((i) => {
+      f(i);
+      if (i.children) walk(i.children, f);
+    });
+  const add = (i: NavItem, r: UserRole) => {
+    if (!i.roles.includes(r)) i.roles.push(r);
+  };
+  const callerGroups = ["Overview", "Productivity", "Sales", "Business"];
+  const marketGroups = ["Overview", "Productivity", "Analytics", "Social", "Campaigns"];
+  for (const g of allGroups) {
+    walk(g.items, (i) => {
+      const exec = i.roles.includes("sales_executive");
+      if (exec) add(i, "sales_manager");
+      if (exec && callerGroups.includes(g.label) && i.title !== "Live Performance")
+        add(i, "telecaller");
+      if (marketGroups.includes(g.label) && (exec || ["Social", "Campaigns"].includes(g.label)))
+        add(i, "marketing_manager");
+    });
+  }
+})();
+
 export const navItems: NavItem[] = allGroups.flatMap((g) => g.items);
 
 export function getNavForRole(role: UserRole) {

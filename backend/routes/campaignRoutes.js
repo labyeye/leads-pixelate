@@ -26,8 +26,8 @@ router
   .put(updateCampaign)
   .delete(deleteCampaign);
 
-router.post("/:id/launch", authorize("super_admin", "admin"), launchCampaign);
-router.post("/:id/pause", authorize("super_admin", "admin"), pauseCampaign);
-router.post("/:id/cancel", authorize("super_admin", "admin"), cancelCampaign);
+router.post("/:id/launch", authorize("super_admin", "admin", "marketing_manager"), launchCampaign);
+router.post("/:id/pause", authorize("super_admin", "admin", "marketing_manager"), pauseCampaign);
+router.post("/:id/cancel", authorize("super_admin", "admin", "marketing_manager"), cancelCampaign);
 
 module.exports = router;

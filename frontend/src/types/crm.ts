@@ -3,7 +3,10 @@ export type UserRole =
   | "admin"
   | "sales_executive"
   | "service_manager"
-  | "accountant";
+  | "accountant"
+  | "sales_manager"
+  | "marketing_manager"
+  | "telecaller";
 
 export interface User {
   id: string;
@@ -108,6 +111,9 @@ export const roleLabels: Record<UserRole, string> = {
   sales_executive: "Sales Executive",
   service_manager: "Service Manager",
   accountant: "Accountant",
+  sales_manager: "Sales Manager",
+  marketing_manager: "Marketing Manager",
+  telecaller: "Telecaller",
 };
 
 export const roleColors: Record<UserRole, string> = {
@@ -116,4 +122,7 @@ export const roleColors: Record<UserRole, string> = {
   sales_executive: "bg-success/10 text-success",
   service_manager: "bg-warning/10 text-warning",
   accountant: "bg-muted text-muted-foreground",
+  sales_manager: "bg-success/10 text-success",
+  marketing_manager: "bg-primary/10 text-primary",
+  telecaller: "bg-warning/10 text-warning",
 };

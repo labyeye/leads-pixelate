@@ -2,7 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 type CrudOp = "create" | "read" | "update" | "delete";
 
-const DEFAULT_PERMISSIONS: Record<
+export const DEFAULT_PERMISSIONS: Record<
   string,
   Record<string, Record<CrudOp, boolean>>
 > = {
@@ -196,6 +196,35 @@ const DEFAULT_PERMISSIONS: Record<
   },
 };
 
+// Tiers added later: crud flags per resource (- = denied), so the table above stays as is.
+const EXTRA: Record<string, [string, string, string]> = {
+  Leads: ["cru-", "-r--", "-ru-"],
+  Products: ["-r--", "-r--", "-r--"],
+  Clients: ["cru-", "-r--", "-r--"],
+  Tasks: ["cru-", "cru-", "cru-"],
+  Quotations: ["cru-", "----", "-r--"],
+  Services: ["-r--", "----", "-r--"],
+  Reports: ["-r--", "-r--", "----"],
+  "Visit Calendar": ["cru-", "----", "cru-"],
+  "Follow-ups": ["cru-", "----", "cru-"],
+  "Team / Users": ["-r--", "----", "----"],
+  Integrations: ["----", "----", "----"],
+  Billing: ["----", "----", "----"],
+  Settings: ["----", "----", "----"],
+  Campaigns: ["-r--", "crud", "----"],
+};
+const flags = (f: string): Record<CrudOp, boolean> => ({
+  create: f[0] === "c",
+  read: f[1] === "r",
+  update: f[2] === "u",
+  delete: f[3] === "d",
+});
+for (const [res, cols] of Object.entries(EXTRA)) {
+  ["sales_manager", "marketing_manager", "telecaller"].forEach((t, i) => {
+    DEFAULT_PERMISSIONS[res][t] = flags(cols[i]);
+  });
+}
+
 export function usePermission() {
   const { user, permissions } = useAuth();
 
@@ -209,7 +238,9 @@ export function usePermission() {
       return op === "read" || user.role === "admin";
     }
     const perms =
-      (user.roleId && resourcePerms[user.roleId]) || resourcePerms[user.role];
+      (user.roleId && resourcePerms[user.roleId]) ||
+      resourcePerms[user.role] ||
+      DEFAULT_PERMISSIONS[resource]?.[user.role];
     return perms?.[op] ?? false;
   }
 

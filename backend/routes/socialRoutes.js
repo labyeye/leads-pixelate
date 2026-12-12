@@ -38,7 +38,7 @@ router.get("/engagement", getEngagement);
 router.get("/followers", getFollowers);
 router.post(
   "/instagram/import",
-  authorize("super_admin", "admin"),
+  authorize("super_admin", "admin", "marketing_manager"),
   importInstagramPosts,
 );
 
@@ -48,20 +48,20 @@ router.route("/posts/:id").get(getPost).put(updatePost).delete(deletePost);
 router.put("/posts/:id/submit", submitPost);
 router.put(
   "/posts/:id/approve",
-  authorize("super_admin", "admin"),
+  authorize("super_admin", "admin", "marketing_manager"),
   approvePost,
 );
-router.put("/posts/:id/reject", authorize("super_admin", "admin"), rejectPost);
+router.put("/posts/:id/reject", authorize("super_admin", "admin", "marketing_manager"), rejectPost);
 router.post(
   "/posts/:id/publish",
-  authorize("super_admin", "admin"),
+  authorize("super_admin", "admin", "marketing_manager"),
   publishPost,
 );
 
 router.route("/accounts").get(getAccounts).post(connectAccount);
 router.delete(
   "/accounts/:id",
-  authorize("super_admin", "admin"),
+  authorize("super_admin", "admin", "marketing_manager"),
   disconnectAccount,
 );
 

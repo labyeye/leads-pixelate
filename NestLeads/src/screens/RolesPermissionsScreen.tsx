@@ -26,6 +26,9 @@ const TIERS = [
   { id: 'sales_executive', label: 'Sales Exec' },
   { id: 'service_manager', label: 'Service Mgr' },
   { id: 'accountant', label: 'Accountant' },
+  { id: 'sales_manager', label: 'Sales Mgr' },
+  { id: 'marketing_manager', label: 'Marketing Mgr' },
+  { id: 'telecaller', label: 'Telecaller' },
 ] as const;
 // The permission matrix additionally lists the fixed super_admin tier.
 const MATRIX_TIERS = [
@@ -133,6 +136,30 @@ const DEFAULTS: Record<string, Record<string, string>> = {
     accountant: '----',
   },
 };
+
+// Newer tiers: [sales_manager, marketing_manager, telecaller] per resource.
+const EXTRA: Record<string, string[]> = {
+  Leads: ['cru-', '-r--', '-ru-'],
+  Products: ['-r--', '-r--', '-r--'],
+  Clients: ['cru-', '-r--', '-r--'],
+  Tasks: ['cru-', 'cru-', 'cru-'],
+  Quotations: ['cru-', '----', '-r--'],
+  Services: ['-r--', '----', '-r--'],
+  Reports: ['-r--', '-r--', '----'],
+  'Visit Calendar': ['cru-', '----', 'cru-'],
+  'Follow-ups': ['cru-', '----', 'cru-'],
+  'Team / Users': ['-r--', '----', '----'],
+  Integrations: ['----', '----', '----'],
+  Billing: ['----', '----', '----'],
+  Settings: ['----', '----', '----'],
+  Campaigns: ['-r--', 'crud', '----'],
+};
+for (const [res, cols] of Object.entries(EXTRA)) {
+  if (!DEFAULTS[res]) continue;
+  ['sales_manager', 'marketing_manager', 'telecaller'].forEach((t, i) => {
+    DEFAULTS[res][t] = cols[i];
+  });
+}
 
 type Matrix = Record<string, Record<string, Record<string, boolean>>>;
 

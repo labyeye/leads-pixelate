@@ -40,11 +40,17 @@ const ROLE_CONFIG: Record<string, { bg: string; text: string; label: string }> =
     sales_executive: { bg: '#FF751F', text: '#fff', label: 'Sales Executive' },
     service_manager: { bg: '#e2e8f0', text: '#000', label: 'Service Manager' },
     accountant: { bg: '#e2e8f0', text: '#000', label: 'Accountant' },
+    sales_manager: { bg: '#A3E635', text: '#000', label: 'Sales Manager' },
+    marketing_manager: { bg: '#FFDE00', text: '#000', label: 'Marketing Manager' },
+    telecaller: { bg: '#5B8DEF', text: '#fff', label: 'Telecaller' },
   };
 const ROLES = [
   'sales_executive',
   'service_manager',
   'accountant',
+  'sales_manager',
+  'marketing_manager',
+  'telecaller',
   'admin',
   'super_admin',
 ];

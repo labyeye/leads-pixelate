@@ -31,6 +31,7 @@ import NumberingTab from "@/components/settings/NumberingTab";
 import QuotationApprovalTab from "@/components/settings/QuotationApprovalTab";
 import InvoiceDesigner from "@/components/settings/invoice-designer/InvoiceDesigner";
 import { cn } from "@/lib/utils";
+import { DEFAULT_PERMISSIONS } from "@/hooks/usePermission";
 import {
   categories as statusCategories,
   computeCategories,
@@ -60,7 +61,10 @@ type CrmRole =
   | "admin"
   | "sales_executive"
   | "service_manager"
-  | "accountant";
+  | "accountant"
+  | "sales_manager"
+  | "marketing_manager"
+  | "telecaller";
 
 interface ResourcePermissions {
   resource: string;
@@ -81,6 +85,9 @@ const CRM_ROLES: { id: CrmRole; label: string }[] = [
   { id: "sales_executive", label: "Sales Exec" },
   { id: "service_manager", label: "Service Mgr" },
   { id: "accountant", label: "Accountant" },
+  { id: "sales_manager", label: "Sales Mgr" },
+  { id: "marketing_manager", label: "Marketing Mgr" },
+  { id: "telecaller", label: "Telecaller" },
 ];
 
 const defaultAll = (): Record<CrmRole, Record<CrudOp, boolean>> => ({
@@ -89,9 +96,28 @@ const defaultAll = (): Record<CrmRole, Record<CrudOp, boolean>> => ({
   sales_executive: { create: false, read: false, update: false, delete: false },
   service_manager: { create: false, read: false, update: false, delete: false },
   accountant: { create: false, read: false, update: false, delete: false },
+  sales_manager: { create: false, read: false, update: false, delete: false },
+  marketing_manager: { create: false, read: false, update: false, delete: false },
+  telecaller: { create: false, read: false, update: false, delete: false },
 });
 
-const INITIAL_PERMISSIONS: ResourcePermissions[] = [
+// Seed the newer tiers' columns from the shared defaults (saved settings still win).
+function withNewTiers(rows: ResourcePermissions[]): ResourcePermissions[] {
+  return rows.map((r) => {
+    const d = DEFAULT_PERMISSIONS[r.resource] || {};
+    return {
+      ...r,
+      permissions: {
+        ...r.permissions,
+        sales_manager: d.sales_manager ?? NO_ACCESS,
+        marketing_manager: d.marketing_manager ?? NO_ACCESS,
+        telecaller: d.telecaller ?? NO_ACCESS,
+      },
+    };
+  });
+}
+
+const INITIAL_PERMISSIONS: ResourcePermissions[] = withNewTiers([
   {
     resource: "Leads",
     permissions: {
@@ -351,7 +377,7 @@ const INITIAL_PERMISSIONS: ResourcePermissions[] = [
       accountant: { create: false, read: false, update: false, delete: false },
     },
   },
-];
+]);
 
 const INDIA_STATES = [
   "Andhra Pradesh",
@@ -554,6 +580,9 @@ export default function SettingsPage() {
     sales_executive: "Sales Executive",
     service_manager: "Service Manager",
     accountant: "Accountant",
+    sales_manager: "Sales Manager",
+    marketing_manager: "Marketing Manager",
+    telecaller: "Telecaller",
   };
 
   const fetchRoles = async () => {

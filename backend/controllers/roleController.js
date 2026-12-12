@@ -8,6 +8,9 @@ const DEFAULT_ROLES = [
   { name: "Sales Executive", tier: "sales_executive" },
   { name: "Service Manager", tier: "service_manager" },
   { name: "Accountant", tier: "accountant" },
+  { name: "Sales Manager", tier: "sales_manager" },
+  { name: "Marketing Manager", tier: "marketing_manager" },
+  { name: "Telecaller", tier: "telecaller" },
 ];
 
 function tenantFilter(req) {

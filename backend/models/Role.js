@@ -9,6 +9,9 @@ const PERMISSION_TIERS = [
   "sales_executive",
   "service_manager",
   "accountant",
+  "sales_manager",
+  "marketing_manager",
+  "telecaller",
 ];
 
 const roleSchema = new mongoose.Schema(

@@ -132,6 +132,9 @@ const ROLE_NB: Record<string, string> = {
   sales_executive: "bg-[#FF751F] text-white border-black",
   service_manager: "bg-white text-black border-black",
   accountant: "bg-white text-black border-black",
+  sales_manager: "bg-[#A3E635] text-black border-black",
+  marketing_manager: "bg-[#FFDE00] text-black border-black",
+  telecaller: "bg-[#5B8DEF] text-white border-black",
 };
 
 const ROLE_COUNTS = [

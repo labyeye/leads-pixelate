@@ -110,6 +110,9 @@ const ROLES = [
   ["admin", "Admins"],
   ["sales_executive", "Sales executives"],
   ["service_manager", "Service managers"],
+  ["sales_manager", "Sales managers"],
+  ["marketing_manager", "Marketing managers"],
+  ["telecaller", "Telecallers"],
   ["accountant", "Accountants"],
 ];
 

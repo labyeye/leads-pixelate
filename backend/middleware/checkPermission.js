@@ -192,6 +192,33 @@ const DEFAULT_PERMISSIONS = {
   },
 };
 
+// Extra tiers, written as "crud" flags (- = denied). Merged into the matrix below so
+// the large table above stays untouched; tenants who saved a matrix before these
+// tiers existed fall back to these columns (see hasPermission).
+const EXTRA_TIERS = {
+  //                  sales_manager  marketing_manager  telecaller
+  Leads:            ["cru-", "-r--", "-ru-"],
+  Products:         ["-r--", "-r--", "-r--"],
+  Clients:          ["cru-", "-r--", "-r--"],
+  Tasks:            ["cru-", "cru-", "cru-"],
+  Quotations:       ["cru-", "----", "-r--"],
+  Services:         ["-r--", "----", "-r--"],
+  Reports:          ["-r--", "-r--", "----"],
+  "Visit Calendar": ["cru-", "----", "cru-"],
+  "Follow-ups":     ["cru-", "----", "cru-"],
+  "Team / Users":   ["-r--", "----", "----"],
+  Integrations:     ["----", "----", "----"],
+  Billing:          ["----", "----", "----"],
+  Settings:         ["----", "----", "----"],
+  Campaigns:        ["-r--", "crud", "----"],
+};
+const flags = (f) => ({ create: f[0] === "c", read: f[1] === "r", update: f[2] === "u", delete: f[3] === "d" });
+for (const [res, cols] of Object.entries(EXTRA_TIERS)) {
+  ["sales_manager", "marketing_manager", "telecaller"].forEach((t, i) => {
+    DEFAULT_PERMISSIONS[res][t] = flags(cols[i]);
+  });
+}
+
 const permissionsCache = new Map();
 const CACHE_TTL_MS = 60 * 1000;
 
@@ -222,7 +249,9 @@ async function hasPermission(user, resource, op) {
   if (!resourcePerms) return op === "read" || role === "admin";
   // A custom role's own column (keyed by roleId) wins; otherwise it inherits its tier's column.
   const perms =
-    (user.roleId && resourcePerms[String(user.roleId)]) || resourcePerms[role];
+    (user.roleId && resourcePerms[String(user.roleId)]) ||
+    resourcePerms[role] ||
+    DEFAULT_PERMISSIONS[resource]?.[role];
   return !!perms?.[op];
 }
 

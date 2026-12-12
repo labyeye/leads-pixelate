@@ -529,7 +529,14 @@ export const usersAPI = {
 export interface Role {
   _id: string;
   name: string;
-  tier: "admin" | "sales_executive" | "service_manager" | "accountant";
+  tier:
+    | "admin"
+    | "sales_executive"
+    | "service_manager"
+    | "accountant"
+    | "sales_manager"
+    | "marketing_manager"
+    | "telecaller";
   isDefault: boolean;
   userCount: number;
 }

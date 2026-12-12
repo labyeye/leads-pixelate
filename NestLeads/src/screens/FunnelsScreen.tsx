@@ -61,6 +61,9 @@ const ROLES = [
   ['sales_executive', 'Sales executives'],
   ['service_manager', 'Service managers'],
   ['accountant', 'Accountants'],
+  ['sales_manager', 'Sales managers'],
+  ['marketing_manager', 'Marketing managers'],
+  ['telecaller', 'Telecallers'],
 ] as const;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const UNIT_MIN = { minutes: 1, hours: 60, days: 1440 } as const;

@@ -17,7 +17,7 @@ const campaigns = require("../services/autopilotCampaignService");
 const log = require("../utils/logger").scope("Autopilot");
 
 const router = express.Router();
-router.use(protect, authorize("super_admin", "admin"));
+router.use(protect, authorize("super_admin", "admin", "marketing_manager"));
 
 const RUN_COOLDOWN_MS = 10 * 1000; // TEMP local testing: restore to 10 * 60 * 1000
 const ANALYZE_COOLDOWN_MS = 60 * 1000;
