@@ -16,7 +16,7 @@ const ALLOWED_EXT = new Set([".jpeg", ".jpg", ".png", ".gif", ".webp", ".mp4", "
 
 const upload = multer({
   storage,
-  limits: { fileSize: 500 * 1024 * 1024 }, // 500MB for reels/videos; photos are held to 50MB below
+  limits: { fileSize: 1024 * 1024 * 1024 }, // 1GB for reels/videos; photos are held to 50MB below
   fileFilter: (req, file, cb) => {
     // Extension decides the stored name, so the extension itself must be on the allow-list
     // (a spoofed mimetype with ".html"/".svg" would otherwise be served as active content).
