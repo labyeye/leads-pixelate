@@ -31,6 +31,7 @@ import {
 import SourceBadge from '../components/SourceBadge';
 import EmailModal from '../components/EmailModal';
 import StatusFlow from '../components/StatusFlow';
+import LeadMeetings from '../components/LeadMeetings';
 
 const TAG_COLORS: Record<string, { bg: string; text: string }> = {
   HOT: { bg: '#ef4444', text: '#fff' },
@@ -403,6 +404,7 @@ export default function LeadDetailScreen({ navigation, route }: any) {
               
             </TouchableOpacity>
           </View>
+          <LeadMeetings lead={lead} />
         </View>
 
         {/* All details in one compact two-column grid */}

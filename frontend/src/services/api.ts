@@ -2302,3 +2302,15 @@ export const tasksAPI = {
   testWhatsapp: (phone: string, waTemplateId?: string) =>
     request<{ success: boolean; message: string }>("/tasks/whatsapp-test", { method: "POST", body: JSON.stringify({ phone, waTemplateId }) }),
 };
+
+export const meetingsAPI = {
+  setup: () => request<any>("/meetings/setup"),
+  connectUrl: () => request<any>("/google-calendar/connect"),
+  disconnect: () => request<any>("/google-calendar", { method: "DELETE" }),
+  saveSettings: (data: any) => request<any>("/meetings/settings", { method: "PUT", body: JSON.stringify(data) }),
+  createTemplates: () => request<any>("/meetings/templates", { method: "POST" }),
+  slots: (params: Record<string, string>) => request<any>(`/meetings/slots?${new URLSearchParams(params)}`),
+  list: (params: Record<string, string>) => request<any>(`/meetings?${new URLSearchParams(params)}`),
+  book: (data: any) => request<any>("/meetings", { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: any) => request<any>(`/meetings/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+};

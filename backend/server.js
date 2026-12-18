@@ -30,6 +30,7 @@ connectDB().then(async () => {
   cron.schedule("*/5 * * * *", require("./services/reminderService").runReminders);
   cron.schedule("*/5 * * * *", require("./services/taskAlertService").runTaskAlerts);
   cron.schedule("0 * * * *", runAutopilotCron);
+  cron.schedule("*/5 * * * *", require("./services/meetingService").runMeetingJobs);
   // 03:30 UTC = 09:00 IST
   cron.schedule("30 3 * * *", () =>
     require("./services/celebrationService").runCelebrations().catch((e) => log.error("Celebrations failed", { message: e.message })),
@@ -255,6 +256,8 @@ app.use("/api/facebook", require("./routes/facebookRoutes"));
 app.use("/api/google-ads", require("./routes/googleAdsRoutes"));
 app.use("/api/linkedin-ads", require("./routes/linkedinAdsRoutes"));
 app.use("/api/email", require("./routes/emailRoutes"));
+app.use("/api/google-calendar", require("./routes/meetingRoutes").google);
+app.use("/api/meetings", require("./routes/meetingRoutes").meetings);
 app.use("/api/whatsapp", require("./routes/whatsappRoutes"));
 app.use("/api/funnels", require("./routes/funnelRoutes"));
 app.use("/api/documents", require("./routes/documentRoutes"));

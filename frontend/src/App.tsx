@@ -16,6 +16,7 @@ const FollowupCalendarPage = lazy(() => import("./pages/FollowupCalendarPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
 const FunnelsPage = lazy(() => import("./pages/FunnelsPage"));
+const MeetingsPage = lazy(() => import("./pages/MeetingsPage"));
 const LivePerformancePage = lazy(() => import("./pages/LivePerformancePage"));
 const TrashPage = lazy(() => import("./pages/TrashPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
@@ -207,6 +208,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/meetings"
+          element={
+            <ProtectedRoute>
+              <MeetingsPage />
             </ProtectedRoute>
           }
         />

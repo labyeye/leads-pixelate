@@ -1,3 +1,4 @@
+import { LeadMeetings } from "@/components/meetings/LeadMeetings";
 import { useState, useEffect } from "react";
 import indiamartLogo from "@/assets/images/logos/indiamart.png";
 import facebookLogo from "@/assets/images/logos/facebook.png";
@@ -270,6 +271,8 @@ export function LeadDetailPanel({
           <SourceBadge source={lead.source} />
           </div>
         </div>
+
+        <LeadMeetings lead={lead} />
 
         <div className="space-y-3 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">

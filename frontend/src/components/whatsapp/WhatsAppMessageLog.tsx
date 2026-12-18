@@ -26,6 +26,7 @@ const SOURCE_LABEL: Record<string, string> = {
   campaign: "Campaign",
   quotation: "Quotation",
   automation: "Automation",
+  meeting: "Meeting",
 };
 const fmt = (d?: string | null) => (d ? format(new Date(d), "dd MMM, hh:mm a") : "—");
 
@@ -125,7 +126,7 @@ export default function WhatsAppMessageLog() {
         </div>
         {[
           { v: status, set: setStatus, opts: [["", "All statuses"], ["SENT", "Sent"], ["DELIVERED", "Delivered"], ["READ", "Read"], ["FAILED", "Failed"]] },
-          { v: source, set: setSource, opts: [["", "All sources"], ["chat", "Chat"], ["campaign", "Campaign"], ["quotation", "Quotation"], ["automation", "Automation"]] },
+          { v: source, set: setSource, opts: [["", "All sources"], ["chat", "Chat"], ["campaign", "Campaign"], ["quotation", "Quotation"], ["automation", "Automation"], ["meeting", "Meeting"]] },
           { v: days, set: setDays, opts: [["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["365", "Last year"]] },
         ].map((f, i) => (
           <select

@@ -24,7 +24,7 @@ export function navigateFromNotification(data?: {
   if (screen === 'Leads')
     return navigationRef.navigate('LeadsStack', { screen: 'LeadsList' });
   if (screen === 'SocialPlanner') return navigationRef.navigate('SocialStack');
-  if (screen === 'Quotations' || screen === 'WhatsAppInbox')
+  if (screen === 'Meetings' || screen === 'Quotations' || screen === 'WhatsAppInbox')
     return navigationRef.navigate('More', { screen });
   navigationRef.navigate('More', { screen: 'Notifications' });
 }

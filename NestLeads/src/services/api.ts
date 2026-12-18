@@ -1575,3 +1575,17 @@ export const tasksAPI = {
       body: JSON.stringify({ text }),
     }),
 };
+
+export const meetingsAPI = {
+  setup: () => request<any>('/meetings/setup'),
+  connectUrl: () => request<any>('/google-calendar/connect?from=app'),
+  disconnect: () => request<any>('/google-calendar', { method: 'DELETE' }),
+  saveSettings: (data: any) => request<any>('/meetings/settings', { method: 'PUT', body: JSON.stringify(data) }),
+  createTemplates: () => request<any>('/meetings/templates', { method: 'POST' }),
+  slots: (params: Record<string, string>) =>
+    request<any>(`/meetings/slots?${Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`),
+  list: (params: Record<string, string>) =>
+    request<any>(`/meetings?${Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`),
+  book: (data: any) => request<any>('/meetings', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: any) => request<any>(`/meetings/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+};

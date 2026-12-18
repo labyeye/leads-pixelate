@@ -94,6 +94,12 @@ const allGroups: NavGroup[] = [
         roles: ["super_admin", "admin"],
       },
       {
+        title: "Meetings",
+        href: "/meetings",
+        icon: CalendarCheck,
+        roles: ["super_admin", "admin", "sales_executive"],
+      },
+      {
         title: "Visit Calendar",
         href: "/visit-calendar",
         icon: CalendarCheck,

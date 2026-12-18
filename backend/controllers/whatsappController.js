@@ -2294,3 +2294,83 @@ exports.autoSendApprovedQuotation = async (quotation, user, auto) => {
     return { sent: false, reason: err.message || "send failed" };
   }
 };
+
+// ---- Meeting messages (services/meetingService.js) ----
+const MEETING_TEMPLATES = [
+  {
+    name: "meeting_confirmation",
+    displayName: "Meeting confirmation",
+    bodyText: "Hi {{1}}, your meeting with {{2}} is booked for {{3}}. Join here: {{4}}. Reply to this message if you need another time.",
+  },
+  {
+    name: "meeting_reminder",
+    displayName: "Meeting reminder",
+    bodyText: "Hi {{1}}, a reminder that your meeting with {{2}} is at {{3}}. Join here: {{4}}. See you there.",
+  },
+  {
+    name: "meeting_change",
+    displayName: "Meeting change",
+    bodyText: "Hi {{1}}, your meeting with {{2}} has been {{3}}. Details: {{4}}. Reply if you have questions.",
+  },
+];
+const EXAMPLES = ["Ravi", "Acme Traders", "Mon, 5 Jan, 11:00 am", "https://meet.google.com/abc-defg-hij"];
+
+exports.meetingTemplateStatus = async (tenantId) => {
+  const rows = await WhatsappTemplate.find({ tenantId, metaTemplateName: { $in: MEETING_TEMPLATES.map((t) => t.name) } })
+    .select("metaTemplateName status rejectedReason")
+    .lean();
+  return MEETING_TEMPLATES.map((t) => {
+    const r = rows.find((x) => x.metaTemplateName === t.name);
+    return { name: t.name, label: t.displayName, status: r?.status || "NOT CREATED", reason: r?.rejectedReason || "" };
+  });
+};
+
+// Creates the three templates and submits any that Meta does not have yet. "Sync templates" updates status.
+exports.createMeetingTemplates = async (user) => {
+  const wa = await getWaBase(user);
+  if (!wa?.wabaId) throw new Error("Connect WhatsApp first (WhatsApp → Setup)");
+  const tenantId = user.tenantId || null;
+  for (const def of MEETING_TEMPLATES) {
+    let template = await WhatsappTemplate.findOne({ tenantId, metaTemplateName: def.name });
+    if (template && ["APPROVED", "PENDING"].includes(template.status)) continue;
+    if (!template)
+      template = await WhatsappTemplate.create({
+        ...def,
+        metaTemplateName: def.name,
+        category: "UTILITY",
+        language: "en",
+        exampleValues: def.name === "meeting_change" ? ["Ravi", "Acme Traders", "rescheduled", EXAMPLES[2]] : EXAMPLES,
+        variableCount: 4,
+        tenantId,
+        createdBy: user._id,
+      });
+    const res = await fetch(`${WA_API}/${wa.wabaId}/message_templates`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${wa.accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: def.name, language: "en", category: "UTILITY", components: buildMetaComponents(template) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok && data?.error?.error_subcode !== 2388023)
+      throw new Error(data?.error?.error_user_msg || data?.error?.message || "Meta rejected the template");
+    template.status = "PENDING";
+    template.submittedAt = new Date();
+    await template.save();
+  }
+};
+
+// Throws with a readable reason when the message could not be sent.
+exports.sendMeetingMessage = async (tenantId, name, values, lead) => {
+  const wa = (await Tenant.findById(tenantId))?.integrations?.whatsapp;
+  if (!wa?.isConnected || !wa.accessToken) throw new Error("WhatsApp is not connected");
+  const phone = formatPhone(lead.phone);
+  if (!phone) throw new Error("Lead has no valid phone number");
+  const template = await WhatsappTemplate.findOne({ tenantId, metaTemplateName: name, status: "APPROVED" });
+  if (!template) throw new Error(`Template "${name}" is not approved yet`);
+  const phoneNumberId = wa.phoneNumbers?.[0]?.phoneNumberId;
+  if (!phoneNumberId) throw new Error("No WhatsApp number is connected");
+  const components = [
+    { type: "body", parameters: values.map((v) => ({ type: "text", text: String(v).replace(/\s+/g, " ") })) },
+  ];
+  const result = await sendWaMessage(phoneNumberId, decrypt(wa.accessToken), phone, name, template.language, components);
+  await recordOutgoing({ tenantId, phone, text: renderTemplateText(template, components), result, source: "meeting" });
+};

@@ -191,6 +191,16 @@ const settingSchema = new mongoose.Schema(
     hiddenLeadStatuses: { type: [String], default: [] },
     // Ask for a HOT / WARM / COLD tag when a lead moves into Discussion. Off = never ask.
     contactTagsEnabled: { type: Boolean, default: true },
+    // Google Meet booking. days: 0 = Sunday. Reminder times are minutes before the meeting.
+    meetings: {
+      days: { type: [Number], default: [1, 2, 3, 4, 5, 6] },
+      start: { type: String, default: "10:00" },
+      end: { type: String, default: "18:00" },
+      duration: { type: Number, default: 30 },
+      gap: { type: Number, default: 0 },
+      reminders: { type: [Number], default: [1440, 30] },
+      timeZone: { type: String, default: "Asia/Kolkata" },
+    },
     // Quick-pick lists for status updates. Empty lostReasonOptions = built-in defaults.
     lostReasonOptions: { type: [String], default: [] },
     remarkPresets: { type: [String], default: [] },

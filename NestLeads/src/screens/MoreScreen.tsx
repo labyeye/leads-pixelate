@@ -36,7 +36,7 @@ const GROUPS: { title: string; color: string; screens: string[] }[] = [
   {
     title: 'Productivity',
     color: '#FFDE00',
-    screens: ['Tasks'],
+    screens: ['Tasks', 'Meetings'],
   },
   {
     title: 'Sales & Billing',
@@ -94,6 +94,14 @@ const MENU_ITEMS: MenuItem[] = [
     screen: 'AICallingSettings',
     color: PRIMARY,
     adminOnly: true,
+  },
+  {
+    icon: 'videocam-outline',
+    label: 'Meetings',
+    sub: 'Google Meet bookings and setup',
+    screen: 'Meetings',
+    color: '#024BAB',
+    adminOnly: false,
   },
   {
     icon: 'checkmark-circle-outline',

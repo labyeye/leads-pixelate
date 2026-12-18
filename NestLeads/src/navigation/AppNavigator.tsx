@@ -21,6 +21,7 @@ import AddLeadScreen from '../screens/AddLeadScreen';
 import FiltersScreen from '../screens/FiltersScreen';
 import ClientsScreen from '../screens/ClientsScreen';
 import TasksScreen from '../screens/TasksScreen';
+import MeetingsScreen from '../screens/MeetingsScreen';
 import QuotationsScreen from '../screens/QuotationsScreen';
 import QuotationFormScreen from '../screens/QuotationFormScreen';
 import RolesPermissionsScreen from '../screens/RolesPermissionsScreen';
@@ -71,6 +72,7 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 import AccountSecurityScreen from '../screens/AccountSecurityScreen';
 import { withSlideUp } from '../components/motion';
 
+const MeetingsScreenAnim = withSlideUp(MeetingsScreen);
 const AccountSecurityScreenAnim = withSlideUp(AccountSecurityScreen);
 const ActivityLogScreenAnim = withSlideUp(ActivityLogScreen);
 const LivePerformanceScreenAnim = withSlideUp(LivePerformanceScreen);
@@ -164,6 +166,7 @@ export type MoreStackParamList = {
   Users: undefined;
   Integrations: undefined;
   Clients: undefined;
+  Meetings: undefined;
   Tasks: { open?: string; new?: boolean; due?: string } | undefined;
   Quotations: undefined;
   QuotationForm: { quotation?: any } | undefined;
@@ -261,6 +264,7 @@ function MoreNavigator() {
       <MoreStack.Screen name="Users" component={UsersScreenAnim} />
       <MoreStack.Screen name="Integrations" component={IntegrationsScreenAnim} />
       <MoreStack.Screen name="Clients" component={ClientsScreenAnim} />
+      <MoreStack.Screen name="Meetings" component={MeetingsScreenAnim} />
       <MoreStack.Screen name="Tasks" component={TasksScreenAnim} />
       <MoreStack.Screen name="Quotations" component={QuotationsScreenAnim} />
       <MoreStack.Screen name="QuotationForm" component={QuotationFormScreenAnim} />
