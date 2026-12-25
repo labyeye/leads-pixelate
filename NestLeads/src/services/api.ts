@@ -675,6 +675,10 @@ export const dashboardAPI = {
 };
 
 export const indiamartAPI = {
+  getMail: () => request<any>('/leads/indiamart/mail'),
+  setMail: (data: { enabled: boolean; days: number }) =>
+    request<any>('/leads/indiamart/mail', { method: 'PUT', body: JSON.stringify(data) }),
+  runMail: () => request<any>('/leads/indiamart/mail/run', { method: 'POST' }),
   connect: (apiKey: string) =>
     request<{ success: boolean; message: string }>('/leads/indiamart/connect', {
       method: 'POST',
@@ -687,10 +691,10 @@ export const indiamartAPI = {
     }),
   disconnect: () => request<{ success: boolean; message: string }>('/leads/indiamart/disconnect', { method: 'POST' }),
   getStatus: () =>
-    request<{ success: boolean; data: any }>('/indiamart/status'),
+    request<{ success: boolean; data: any }>('/leads/indiamart/status'),
   sync: (body: { start_time?: string; end_time?: string }) =>
     request<{ success: boolean; data: any; message: string }>(
-      '/indiamart/sync',
+      '/leads/indiamart/sync',
       {
         method: 'POST',
         body: JSON.stringify(body),

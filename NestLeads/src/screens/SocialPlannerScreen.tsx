@@ -103,6 +103,8 @@ const STATUS_CONFIG: Record<
 };
 
 const EDITABLE = ['DRAFT', 'REJECTED', 'FAILED', 'PARTIALLY_POSTED'];
+// Admins and marketing managers can also change these; the post keeps its status.
+const MANAGER_EDITABLE = ['PENDING_APPROVAL', 'SCHEDULED'];
 
 function fmt(dateStr: string) {
   const d = new Date(dateStr);
@@ -212,6 +214,10 @@ function EditPostModal({
       }
       payload.videoUrl = videoUrl;
       payload.coverImageUrl = coverUrl;
+    }
+    if (post.status === 'SCHEDULED' && scheduledAt <= new Date()) {
+      Alert.alert('Pick a future time', 'A scheduled post needs a date and time in the future');
+      return;
     }
     try {
       setSaving(true);
@@ -389,8 +395,11 @@ function EditPostModal({
                 color="#1e40af"
               />
               <Text style={styles.editNoteText}>
-                Saving moves this post back to Draft so it can be submitted
-                again.
+                {post.status === 'SCHEDULED'
+                  ? 'This post stays scheduled and goes out with your changes.'
+                  : post.status === 'PENDING_APPROVAL'
+                    ? 'This post stays in the approval queue with your changes.'
+                    : 'Saving moves this post back to Draft so it can be submitted again.'}
               </Text>
             </View>
           )}
@@ -458,7 +467,9 @@ function PostDetailModal({
     setFailOpen(false);
   }, [post?._id]);
   if (!post) return null;
-  const canEdit = EDITABLE.includes(post.status);
+  const canEdit =
+    EDITABLE.includes(post.status) ||
+    (isAdmin && MANAGER_EDITABLE.includes(post.status));
   const longCaption =
     (post.caption || '').length > 140 ||
     (post.caption || '').split('\n').length > 3;
@@ -860,7 +871,8 @@ function PostDetailModal({
 export default function SocialPlannerScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const isAdmin = user?.role === 'super_admin' || user?.role === 'admin';
+  // Same roles the API allows to approve, publish and edit scheduled posts.
+  const isAdmin = ['super_admin', 'admin', 'marketing_manager'].includes(user?.role);
 
   const [posts, setPosts] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);

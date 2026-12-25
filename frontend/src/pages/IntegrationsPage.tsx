@@ -23,6 +23,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { FacebookWizard } from "@/components/integrations/FacebookWizard";
 import { GoogleAdsWizard } from "@/components/integrations/GoogleAdsWizard";
 import { LeadAssignmentPanel } from "@/components/integrations/LeadAssignmentPanel";
+import { IndiamartMailPanel } from "@/components/integrations/IndiamartMailPanel";
 import { ManageKeyIntegrationPanel } from "@/components/integrations/ManageKeyIntegrationPanel";
 import {
   facebookAPI,
@@ -1110,16 +1111,7 @@ export default function IntegrationsPage() {
       })
       .catch(() => {});
 
-    indiamartAPI
-      .getStatus()
-      .then((res) => {
-        if (res.data?.connected) {
-          setConnectedIds((prev) => new Set([...prev, "indiamart"]));
-          setImAssigneeIds(res.data?.assigneeIds || []);
-          setImBatchSize(res.data?.assignBatchSize || 1);
-        }
-      })
-      .catch(() => {});
+    refreshIndiamart();
 
     tradeindiaSyncAPI
       .getStatus()
@@ -1247,6 +1239,22 @@ export default function IntegrationsPage() {
     }
   };
 
+  const refreshIndiamart = () => {
+    indiamartAPI
+      .getStatus()
+      .then((res) => {
+        setConnectedIds((prev) => {
+          const next = new Set(prev);
+          if (res.data?.connected) next.add("indiamart");
+          else next.delete("indiamart");
+          return next;
+        });
+        setImAssigneeIds(res.data?.assigneeIds || []);
+        setImBatchSize(res.data?.assignBatchSize || 1);
+      })
+      .catch(() => {});
+  };
+
   const handleClose = () => {
     if (selected) {
       setConnectedIds((prev) => new Set([...prev, selected.id]));
@@ -1317,6 +1325,7 @@ export default function IntegrationsPage() {
                 next.delete(managing.id);
                 return next;
               });
+              if (managing.id === "indiamart") refreshIndiamart(); // mail import may still be on
               setManaging(null);
             }}
           />
@@ -1498,6 +1507,9 @@ export default function IntegrationsPage() {
                       setFbSavingAssignees(false);
                     }}
                   />
+                )}
+                {integ.id === "indiamart" && (
+                  <IndiamartMailPanel onChange={refreshIndiamart} />
                 )}
                 {integ.id === "indiamart" && isConnected && (
                   <LeadAssignmentPanel

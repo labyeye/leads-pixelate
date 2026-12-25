@@ -45,6 +45,13 @@ router.post("/indiamart/webhook", indiamartWebhook);
 router.post("/justdial/webhook/:token", justdialWebhook);
 
 router.use(protect);
+const imMail = require("../controllers/indiamartMailController");
+router
+  .route("/indiamart/mail")
+  .all(authorize("super_admin", "admin"))
+  .get(imMail.getMail)
+  .put(imMail.setMail);
+router.post("/indiamart/mail/run", authorize("super_admin", "admin"), imMail.runMail);
 router.get(
   "/indiamart/status",
   authorize("super_admin", "admin"),

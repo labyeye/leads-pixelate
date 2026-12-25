@@ -31,6 +31,9 @@ connectDB().then(async () => {
   cron.schedule("*/5 * * * *", require("./services/taskAlertService").runTaskAlerts);
   cron.schedule("0 * * * *", runAutopilotCron);
   cron.schedule("*/5 * * * *", require("./services/meetingService").runMeetingJobs);
+  cron.schedule("*/5 * * * *", () =>
+    require("./services/indiamartMailService").runAll().catch((e) => log.error("IndiaMART mail cron failed", { message: e.message })),
+  );
   // 03:30 UTC = 09:00 IST
   cron.schedule("30 3 * * *", () =>
     require("./services/celebrationService").runCelebrations().catch((e) => log.error("Celebrations failed", { message: e.message })),
@@ -64,11 +67,17 @@ connectDB().then(async () => {
       });
 
       for (const tenant of tenants) {
-        await runScheduledSync(
-          tenant._id,
-          tenant.integrations.indiamart.apiKey,
-          tenant.integrations.indiamart.assigneeIds || [],
-        );
+        // One company's closed key must not stop the sync for the companies after it.
+        try {
+          await runScheduledSync(
+            tenant._id,
+            tenant.integrations.indiamart.apiKey,
+            tenant.integrations.indiamart.assigneeIds || [],
+          );
+        } catch (err) {
+          log.error("IndiaMART sync failed", { tenantId: String(tenant._id), message: err.message });
+          continue;
+        }
         await Tenant.findByIdAndUpdate(tenant._id, {
           "integrations.indiamart.lastSync": new Date(),
         });

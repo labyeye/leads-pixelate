@@ -34,6 +34,7 @@ import {
   emailAPI,
   usersAPI,
 } from '../services/api';
+import IndiamartMail from '../components/IndiamartMail';
 import { CountText } from '../components/motion';
 
 // ─── Logo assets ─────────────────────────────────────────────────────────────
@@ -1162,6 +1163,8 @@ export default function IntegrationsScreen({ navigation }: any) {
             </View>
           </View>
         </View>
+
+        <IndiamartMail onChange={refreshStatus} />
 
         <Text style={styles.sectionLabel}>ALL INTEGRATIONS</Text>
 

@@ -1500,9 +1500,9 @@ export interface LeadEmail {
 }
 
 export const emailAPI = {
-  getAuthUrl: () =>
+  getAuthUrl: (from = "") =>
     request<{ success: boolean; data: { authUrl: string } }>(
-      "/email/gmail/auth-url",
+      `/email/gmail/auth-url${from ? `?from=${from}` : ""}`,
     ),
   getStatus: () =>
     request<{
@@ -1645,6 +1645,10 @@ export const settingsAPI = {
 };
 
 export const indiamartAPI = {
+  getMail: () => request<any>("/leads/indiamart/mail"),
+  setMail: (data: { enabled: boolean; days: number }) =>
+    request<any>("/leads/indiamart/mail", { method: "PUT", body: JSON.stringify(data) }),
+  runMail: () => request<any>("/leads/indiamart/mail/run", { method: "POST" }),
   getStatus: () =>
     request<{ success: boolean; data: any }>("/leads/indiamart/status"),
   connect: (apiKey: string) =>

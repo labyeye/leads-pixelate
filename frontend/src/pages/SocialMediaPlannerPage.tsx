@@ -212,7 +212,8 @@ export default function SocialMediaPlannerPage() {
   const [searchParams] = useSearchParams();
   const { section } = useParams();
   const navigate = useNavigate();
-  const isAdmin = user?.role === "super_admin" || user?.role === "admin";
+  // Everyone who manages posts: same roles the API allows to approve, publish and edit scheduled posts.
+  const isAdmin = ["super_admin", "admin", "marketing_manager"].includes(user?.role || "");
 
   // The sidebar dropdown drives the section: /social-planner (analytics), /posts, /calendar, /accounts.
   const activeTab: "posts" | "calendar" | "accounts" | "analytics" =
@@ -310,7 +311,7 @@ export default function SocialMediaPlannerPage() {
               onStatsChange={fetchStats}
             />
           )}
-          {activeTab === "calendar" && <CalendarTab toast={toast} />}
+          {activeTab === "calendar" && <CalendarTab isAdmin={isAdmin} toast={toast} />}
           {activeTab === "analytics" && (
             <SocialAnalyticsDashboard isAdmin={isAdmin} toast={toast} />
           )}
@@ -322,6 +323,10 @@ export default function SocialMediaPlannerPage() {
     </AppLayout>
   );
 }
+
+const canEditPost = (post: SocialPost, manager: boolean) =>
+  ["DRAFT", "REJECTED", "FAILED", "PARTIALLY_POSTED"].includes(post.status) ||
+  (manager && ["PENDING_APPROVAL", "SCHEDULED"].includes(post.status));
 
 function PostsTab({
   isAdmin,
@@ -748,7 +753,8 @@ function PostsTab({
                   const StatusIcon = cfg.icon;
                   const when =
                     post.postedAt || post.scheduledAt || post.createdAt;
-                  const canEdit = !["POSTING", "POSTED"].includes(post.status);
+                  const canEdit = canEditPost(post, isAdmin);
+                  const canDelete = !["POSTING", "POSTED"].includes(post.status);
                   return (
                     <tr
                       key={post._id}
@@ -913,7 +919,7 @@ function PostsTab({
                                     <Zap className="w-3.5 h-3.5" /> Post now
                                   </DropdownMenuItem>
                                 )}
-                              {canEdit && (
+                              {canDelete && (
                                 <>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
@@ -956,6 +962,11 @@ function PostsTab({
         <PostDetailModal
           post={viewingPost}
           isAdmin={isAdmin}
+          onEdit={() => {
+            setEditingPost(viewingPost);
+            setViewingPost(null);
+            setWizardOpen(true);
+          }}
           onClose={() => setViewingPost(null)}
           onApprove={() => {
             setApprovalDialogPost(viewingPost);
@@ -1090,7 +1101,8 @@ const CAL_STATUS_DOT: Record<string, string> = {
   FAILED: "bg-[#EF4444]",
 };
 
-function CalendarTab({ toast }: { toast: any }) {
+function CalendarTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
+  const [editingPost, setEditingPost] = useState<SocialPost | null>(null);
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -1343,10 +1355,25 @@ function CalendarTab({ toast }: { toast: any }) {
       {viewingPost && (
         <PostDetailModal
           post={viewingPost}
-          isAdmin={false}
+          isAdmin={isAdmin}
+          readOnly
+          onEdit={() => {
+            setEditingPost(viewingPost);
+            setViewingPost(null);
+            setSelectedDate(null);
+          }}
           onClose={() => setViewingPost(null)}
           onApprove={() => setViewingPost(null)}
           onReject={() => setViewingPost(null)}
+        />
+      )}
+      {editingPost && (
+        <PostWizard
+          open
+          onClose={() => setEditingPost(null)}
+          editingPost={editingPost}
+          toast={toast}
+          onSaved={fetchAll}
         />
       )}
     </div>
@@ -1482,10 +1509,17 @@ function PostWizard({
       try {
         const [accRes, userRes] = await Promise.all([
           socialAPI.getAccounts(),
-          usersAPI.getAll(),
+          // Only admins may list users; everyone else schedules as themselves.
+          usersAPI.getAll().catch(() => ({ data: [] as any[] })),
         ]);
         setAccounts(accRes.data.filter((a: SocialAccount) => a.isActive));
-        setUsers(userRes.data);
+        const list = [...userRes.data];
+        for (const u of [
+          editingPost?.scheduledBy,
+          currentUser && { _id: currentUser.id, name: currentUser.name },
+        ])
+          if (u?._id && !list.some((x: any) => x._id === u._id)) list.push(u);
+        setUsers(list);
       } catch {
         toast({
           title: "Failed to load accounts/users",
@@ -1495,7 +1529,7 @@ function PostWizard({
         setLoadingMeta(false);
       }
     })();
-  }, [toast]);
+  }, [toast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleAccount = (id: string) => {
     setAccountIds((prev) =>
@@ -1926,8 +1960,9 @@ function PostWizard({
                           new Date(`${scheduledDate}T${scheduledTime}`),
                         ) && (
                           <span className="text-orange-600 ml-1">
-                            (time is in the past — will post immediately after
-                            approval)
+                            {editingPost?.status === "SCHEDULED"
+                              ? "(pick a time in the future)"
+                              : "(time is in the past — will post immediately after approval)"}
                           </span>
                         )}
                       </p>
@@ -2458,12 +2493,16 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
 function PostDetailModal({
   post,
   isAdmin,
+  readOnly,
+  onEdit,
   onClose,
   onApprove,
   onReject,
 }: {
   post: SocialPost;
   isAdmin: boolean;
+  readOnly?: boolean; // calendar: no approve / reject here
+  onEdit: () => void;
   onClose: () => void;
   onApprove: () => void;
   onReject: () => void;
@@ -2777,7 +2816,12 @@ function PostDetailModal({
         </div>
 
         {}
-        {isAdmin && post.status === "PENDING_APPROVAL" && (
+        {canEditPost(post, isAdmin) && (
+          <Button variant="outline" className="border-2 border-black" onClick={onEdit}>
+            <Pencil className="w-4 h-4 mr-1" /> Edit post
+          </Button>
+        )}
+        {isAdmin && !readOnly && post.status === "PENDING_APPROVAL" && (
           <DialogFooter className="gap-2 flex-row justify-end">
             <Button
               variant="outline"

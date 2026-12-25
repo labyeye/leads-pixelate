@@ -1043,7 +1043,7 @@ const getIndiamartSyncStatus = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
-      connected,
+      connected: connected || !!integration.mail?.enabled,
       apiKeyConfigured: connected,
       apiKeyMasked: maskSecret(integration.apiKey),
       lastSync: integration.lastSync || null,

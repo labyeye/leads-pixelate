@@ -21,7 +21,7 @@ const getAuthUrl = asyncHandler(async (req, res) => {
       "Gmail integration not configured — GOOGLE_GMAIL_CLIENT_ID/SECRET must be set on the server.",
     );
   }
-  const state = signState(String(req.user._id));
+  const state = signState(`${req.user._id}${req.query.from === "integrations" ? ":integrations" : ""}`);
   const authUrl = gmail.buildAuthUrl(getRedirectUri(), state);
   res.json({ success: true, data: { authUrl } });
 });
@@ -29,25 +29,26 @@ const getAuthUrl = asyncHandler(async (req, res) => {
 const gmailCallback = asyncHandler(async (req, res) => {
   const { code, state, error } = req.query;
   const frontendBase = process.env.CLIENT_URL || "http://localhost:5173";
+  let page = "leads"; // where the person started from
+  let userId;
+  try {
+    const [id, from] = readState(state).split(":");
+    userId = id;
+    if (from === "integrations") page = from;
+  } catch {
+    return res.redirect(`${frontendBase}/leads?gmail_error=invalid_state`);
+  }
 
   if (error || !code) {
     return res.redirect(
-      `${frontendBase}/leads?gmail_error=${encodeURIComponent(error || "access_denied")}`,
+      `${frontendBase}/${page}?gmail_error=${encodeURIComponent(error || "access_denied")}`,
     );
-  }
-
-  let userId;
-  try {
-    userId = readState(state);
-    if (!userId) throw new Error("Invalid state");
-  } catch {
-    return res.redirect(`${frontendBase}/leads?gmail_error=invalid_state`);
   }
 
   try {
     const tokens = await gmail.exchangeCodeForTokens(code, getRedirectUri());
     if (!tokens.refresh_token) {
-      return res.redirect(`${frontendBase}/leads?gmail_error=no_refresh_token`);
+      return res.redirect(`${frontendBase}/${page}?gmail_error=no_refresh_token`);
     }
 
     const profile = await gmail.getProfile(tokens.access_token);
@@ -66,11 +67,11 @@ const gmailCallback = asyncHandler(async (req, res) => {
       "emailIntegration.gmail.connectedAt": new Date(),
     });
 
-    res.redirect(`${frontendBase}/leads?gmail_connected=1`);
+    res.redirect(`${frontendBase}/${page}?gmail_connected=1`);
   } catch (err) {
     log.error("OAuth callback failed", { message: err.message });
     res.redirect(
-      `${frontendBase}/leads?gmail_error=${encodeURIComponent(err.message)}`,
+      `${frontendBase}/${page}?gmail_error=${encodeURIComponent(err.message)}`,
     );
   }
 });

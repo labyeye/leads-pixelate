@@ -497,6 +497,8 @@ exports.createPost = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: post });
 });
 
+const POST_MANAGERS = ["super_admin", "admin", "marketing_manager"];
+
 exports.updatePost = asyncHandler(async (req, res) => {
   const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
   const post = await SocialPost.findOne({
@@ -508,12 +510,16 @@ exports.updatePost = asyncHandler(async (req, res) => {
     throw new Error("Post not found");
   }
 
-  if (
-    !["DRAFT", "REJECTED", "FAILED", "PARTIALLY_POSTED"].includes(post.status)
-  ) {
+  // Managers can also change a post that is waiting or already scheduled; it keeps its status.
+  const editable = ["DRAFT", "REJECTED", "FAILED", "PARTIALLY_POSTED"];
+  if (POST_MANAGERS.includes(req.user.role))
+    editable.push("PENDING_APPROVAL", "SCHEDULED");
+  if (!editable.includes(post.status)) {
     res.status(400);
     throw new Error(
-      "Only DRAFT, REJECTED, FAILED or PARTIALLY_POSTED posts can be edited",
+      ["PENDING_APPROVAL", "SCHEDULED"].includes(post.status)
+        ? "Only an admin or marketing manager can edit this post now"
+        : "A post that is being published or already posted can't be edited",
     );
   }
 
@@ -541,10 +547,34 @@ exports.updatePost = asyncHandler(async (req, res) => {
     videoUrl: post.videoUrl,
   });
 
+  if (post.status === "SCHEDULED" && !(post.scheduledAt > new Date())) {
+    res.status(400);
+    throw new Error("Pick a date and time in the future");
+  }
+
+  // Save only if the scheduler has not picked the post up since it was read.
+  post.$where = { status: post.status };
   if (["REJECTED", "FAILED", "PARTIALLY_POSTED"].includes(post.status))
     post.status = "DRAFT";
 
-  await post.save();
+  try {
+    await post.save();
+  } catch (err) {
+    if (err.name !== "DocumentNotFoundError") throw err;
+    res.status(409);
+    throw new Error("This post just changed or started publishing. Refresh and try again");
+  }
+  post.$where = undefined;
+
+  // Keep the content plan this post came from on the same date.
+  const at = post.scheduledAt;
+  await require("../models/SocialPlan").updateOne(
+    { postId: post._id },
+    {
+      plannedDate: at,
+      plannedTime: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`,
+    },
+  );
   await post.populate("createdBy scheduledBy", "name");
   res.json({ success: true, data: post });
 });
@@ -722,7 +752,14 @@ exports.runScheduledPosts = async () => {
       scheduledAt: { $lte: now },
     });
 
-    for (const post of duePosts) {
+    for (const due of duePosts) {
+      // Claim it fresh: it may have been edited, moved or deleted while earlier posts were publishing.
+      const post = await SocialPost.findOneAndUpdate(
+        { _id: due._id, status: "SCHEDULED", scheduledAt: { $lte: new Date() } },
+        { status: "POSTING" },
+        { new: true },
+      );
+      if (!post) continue;
       await executePublish(post).catch((err) => {
         log.error("Scheduled post publish failed", {
           postId: post._id,

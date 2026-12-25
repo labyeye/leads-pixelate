@@ -65,6 +65,14 @@ const tenantSchema = new mongoose.Schema(
         assigneeIds: { type: [String], default: [] },
         // Block round robin: N leads to the first person in assigneeIds, then N to the next...
         assignBatchSize: { type: Number, default: 1 },
+        // Leads from IndiaMART's enquiry mails in one admin's Gmail (services/indiamartMailService.js)
+        mail: {
+          enabled: { type: Boolean, default: false },
+          user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+          since: { type: Date, default: null },
+          lastRun: { type: Date, default: null },
+          lastError: { type: String, default: "" },
+        },
       },
       facebook: {
         enabled: { type: Boolean, default: false },
