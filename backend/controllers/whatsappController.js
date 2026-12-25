@@ -2009,6 +2009,8 @@ exports.handleWebhook = asyncHandler(async (req, res) => {
                   ],
                 });
               }
+              // Accept / Decline on a meeting message: the host gets a meeting notification instead.
+              if (await require("../services/meetingService").handleReply(tenant._id, incomingMsg)) return;
               const payload = {
                 tenantId: tenant._id,
                 type: "whatsapp_reply",
@@ -2300,7 +2302,11 @@ const MEETING_TEMPLATES = [
   {
     name: "meeting_confirmation",
     displayName: "Meeting confirmation",
-    bodyText: "Hi {{1}}, your meeting with {{2}} is booked for {{3}}. Join here: {{4}}. Reply to this message if you need another time.",
+    bodyText: "Hi {{1}}, your meeting with {{2}} is scheduled for {{3}}. Join here: {{4}}. Please tap Accept or Decline below.",
+    buttons: [
+      { type: "QUICK_REPLY", text: "Accept" },
+      { type: "QUICK_REPLY", text: "Decline" },
+    ],
   },
   {
     name: "meeting_reminder",
@@ -2309,19 +2315,30 @@ const MEETING_TEMPLATES = [
   },
   {
     name: "meeting_change",
-    displayName: "Meeting change",
+    displayName: "Meeting cancelled",
     bodyText: "Hi {{1}}, your meeting with {{2}} has been {{3}}. Details: {{4}}. Reply if you have questions.",
   },
 ];
 const EXAMPLES = ["Ravi", "Acme Traders", "Mon, 5 Jan, 11:00 am", "https://meet.google.com/abc-defg-hij"];
+const examplesFor = (name) => (name === "meeting_change" ? ["Ravi", "Acme Traders", "cancelled", EXAMPLES[2]] : EXAMPLES);
 
 exports.meetingTemplateStatus = async (tenantId) => {
   const rows = await WhatsappTemplate.find({ tenantId, metaTemplateName: { $in: MEETING_TEMPLATES.map((t) => t.name) } })
-    .select("metaTemplateName status rejectedReason")
+    .select("metaTemplateName status rejectedReason buttons")
     .lean();
   return MEETING_TEMPLATES.map((t) => {
     const r = rows.find((x) => x.metaTemplateName === t.name);
-    return { name: t.name, label: t.displayName, status: r?.status || "NOT CREATED", reason: r?.rejectedReason || "" };
+    return {
+      name: t.name,
+      label: t.displayName,
+      status: r?.status || "NOT CREATED",
+      reason: r?.rejectedReason || "",
+      // What the template must look like, shown in the setup guide.
+      body: t.bodyText,
+      buttons: (t.buttons || []).map((b) => b.text),
+      samples: examplesFor(t.name),
+      missingButtons: !!(r && t.buttons && !r.buttons?.length),
+    };
   });
 };
 
@@ -2339,7 +2356,7 @@ exports.createMeetingTemplates = async (user) => {
         metaTemplateName: def.name,
         category: "UTILITY",
         language: "en",
-        exampleValues: def.name === "meeting_change" ? ["Ravi", "Acme Traders", "rescheduled", EXAMPLES[2]] : EXAMPLES,
+        exampleValues: examplesFor(def.name),
         variableCount: 4,
         tenantId,
         createdBy: user._id,
@@ -2359,7 +2376,8 @@ exports.createMeetingTemplates = async (user) => {
 };
 
 // Throws with a readable reason when the message could not be sent.
-exports.sendMeetingMessage = async (tenantId, name, values, lead) => {
+// replyKey: put in the Accept/Decline buttons so a tap can be matched to its meeting.
+exports.sendMeetingMessage = async (tenantId, name, values, lead, replyKey) => {
   const wa = (await Tenant.findById(tenantId))?.integrations?.whatsapp;
   if (!wa?.isConnected || !wa.accessToken) throw new Error("WhatsApp is not connected");
   const phone = formatPhone(lead.phone);
@@ -2371,6 +2389,16 @@ exports.sendMeetingMessage = async (tenantId, name, values, lead) => {
   const components = [
     { type: "body", parameters: values.map((v) => ({ type: "text", text: String(v).replace(/\s+/g, " ") })) },
   ];
+  (template.buttons || []).forEach((b, i) => {
+    const answer = /accept/i.test(b.text) ? "accept" : /decline/i.test(b.text) ? "decline" : "";
+    if (b.type === "QUICK_REPLY" && answer && replyKey)
+      components.push({
+        type: "button",
+        sub_type: "quick_reply",
+        index: String(i),
+        parameters: [{ type: "payload", payload: `mtg:${replyKey}:${answer}` }],
+      });
+  });
   const result = await sendWaMessage(phoneNumberId, decrypt(wa.accessToken), phone, name, template.language, components);
   await recordOutgoing({ tenantId, phone, text: renderTemplateText(template, components), result, source: "meeting" });
 };

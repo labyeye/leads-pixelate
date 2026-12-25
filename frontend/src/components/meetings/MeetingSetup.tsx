@@ -131,6 +131,9 @@ export function MeetingSetup() {
               <span className={t.status === "APPROVED" ? "text-green-700" : "text-muted-foreground"}>{t.status}</span>
             </p>
           ))}
+          {data.templates.some((t: any) => t.missingButtons) && (
+            <p className="text-sm text-red-600">The confirmation template has no Accept / Decline buttons. Add them as shown in the guide, then sync templates.</p>
+          )}
           <Button variant="outline" disabled={busy} onClick={() => run(meetingsAPI.createTemplates, "Submitted to Meta")}>
             Create meeting templates
           </Button>
@@ -145,6 +148,27 @@ export function MeetingSetup() {
             <li key={h}><b>{h}.</b> {t}</li>
           ))}
         </ol>
+        <p className="font-medium pt-2">How the templates must look</p>
+        <p className="text-sm">
+          Create meeting templates does this for you. To add them by hand in WhatsApp Manager: Category <b>Utility</b>, Language <b>English (en)</b>,
+          use the exact name, body and buttons below, give the sample values, submit, then press Sync templates in NestLeads.
+        </p>
+        {data.templates.map((t: any) => (
+          <div key={t.name} className="border border-black p-2 text-sm space-y-1">
+            <p>Name: <b className="select-all">{t.name}</b></p>
+            <p className="bg-muted p-2 select-all">{t.body}</p>
+            <p>Buttons: {t.buttons.length ? `Quick reply "${t.buttons.join('" and "')}"` : "none"}</p>
+            <p className="text-xs text-muted-foreground">Samples: {t.samples.map((v: string, i: number) => `{{${i + 1}}} = ${v}`).join(", ")}</p>
+            <button
+              type="button"
+              className="border-2 border-black px-2 py-0.5 text-xs"
+              onClick={() => { navigator.clipboard.writeText(t.body); toast({ title: "Body copied" }); }}
+            >
+              Copy body
+            </button>
+          </div>
+        ))}
+
         <p className="font-medium pt-2">If something goes wrong</p>
         {HELP.map(([h, t]) => (
           <p key={h} className="text-sm"><b>{h}:</b> {t}</p>

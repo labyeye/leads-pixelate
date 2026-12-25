@@ -259,7 +259,7 @@ const update = asyncHandler(async (req, res) => {
     await withHostLock(String(m.host), async () => {
       await assertFree(res, m.host, start, end, cfg, m);
       await google.moveEvent(m.host, m.googleEventId, start, end);
-      Object.assign(m, { start, end, reminded: svc.passed(start, cfg.reminders) });
+      Object.assign(m, { start, end, reminded: svc.passed(start, cfg.reminders), response: "pending" });
       await m.save();
     });
     svc.tell(m, "meeting_changed", `Meeting moved to ${svc.when(start, cfg.timeZone)}`, lead);

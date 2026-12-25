@@ -14,6 +14,8 @@ const schema = new mongoose.Schema(
     googleEventId: { type: String, default: "" },
     meetLink: { type: String, default: "" },
     status: { type: String, enum: ["scheduled", "completed", "no_show", "cancelled"], default: "scheduled" },
+    // The lead's answer from the WhatsApp buttons.
+    response: { type: String, enum: ["pending", "accepted", "declined"], default: "pending" },
     sendWhatsApp: { type: Boolean, default: true },
     whatsappError: { type: String, default: "" },
     // Reminder offsets (minutes) already handled; -1 = "record the outcome" prompt sent.

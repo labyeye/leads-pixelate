@@ -46,20 +46,23 @@ const passed = (start, reminders) => reminders.filter((m) => start - Date.now() 
 // kind: "confirmation" | "reminder" | "rescheduled" | "cancelled". Never throws; records why it failed.
 async function messageLead(meeting, lead, kind, cfg) {
   if (!meeting.sendWhatsApp) return;
+  if (kind === "reminder" && meeting.response === "declined") return;
   const { sendMeetingMessage } = require("../controllers/whatsappController");
   let error = "";
   try {
     const tenant = await Tenant.findById(meeting.tenantId).select("name").lean();
     const business = tenant?.name || "our team";
     const at = when(meeting.start, cfg.timeZone);
-    const change = kind === "rescheduled" || kind === "cancelled";
+    // A new time needs a new answer, so it goes out as a confirmation with the buttons.
+    const change = kind === "cancelled";
     await sendMeetingMessage(
       meeting.tenantId,
-      change ? "meeting_change" : `meeting_${kind}`,
+      change ? "meeting_change" : kind === "reminder" ? "meeting_reminder" : "meeting_confirmation",
       change
-        ? [lead.name, business, kind, kind === "cancelled" ? at : `${at}, ${meeting.meetLink}`]
+        ? [lead.name, business, kind, at]
         : [lead.name, business, at, meeting.meetLink],
       lead,
+      `${meeting._id}:${meeting.start.getTime()}`,
     );
   } catch (e) {
     error = e.message;
@@ -76,6 +79,23 @@ const tell = (meeting, type, title, lead) =>
     body: `${lead?.name || "Lead"} · ${meeting.title}`,
     data: { screen: "Meetings", id: String(meeting._id), link: meeting.meetLink },
   });
+
+// A tapped Accept/Decline button. Returns false when the message is not one of ours.
+async function handleReply(tenantId, message) {
+  const match = /^mtg:([a-f0-9]{24}):(\d+):(accept|decline)$/.exec(message.button?.payload || "");
+  if (!match) return false;
+  const [, id, start, answer] = match;
+  const m = await Meeting.findOne({ _id: id, tenantId }).populate("lead", "name phone");
+  // Ignore buttons on old messages (moved, closed or past meetings) and taps from another number.
+  const digits = (v) => String(v || "").replace(/\D/g, "").slice(-10);
+  if (!m || m.status !== "scheduled" || m.start.getTime() !== Number(start) || m.start < new Date()) return false;
+  if (digits(m.lead?.phone) !== digits(message.from)) return false;
+  const response = answer === "accept" ? "accepted" : "declined";
+  if (m.response === response) return true;
+  await Meeting.updateOne({ _id: m._id }, { response });
+  tell(m, "meeting_response", `${m.lead.name} ${response} the meeting`, m.lead);
+  return true;
+}
 
 async function sendReminders() {
   const now = Date.now();
@@ -129,6 +149,7 @@ async function syncFromGoogle() {
         m.start = new Date(e.start.dateTime);
         m.end = new Date(e.end.dateTime);
         m.reminded = passed(m.start, cfg.reminders);
+        m.response = "pending";
         await m.save();
         tell(m, "meeting_changed", `Meeting moved to ${when(m.start, cfg.timeZone)}`, m.lead);
         await messageLead(m, m.lead, "rescheduled", cfg);
@@ -154,4 +175,4 @@ async function runMeetingJobs() {
   }
 }
 
-module.exports = { DEFAULTS, settingsFor, zonedToUtc, when, busyTimes, overlaps, passed, messageLead, tell, runMeetingJobs };
+module.exports = { DEFAULTS, settingsFor, zonedToUtc, when, busyTimes, overlaps, passed, messageLead, tell, handleReply, runMeetingJobs };

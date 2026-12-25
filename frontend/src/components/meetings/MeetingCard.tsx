@@ -42,6 +42,11 @@ export function MeetingCard({ meeting: m, onChange, showDate }: { meeting: any; 
         {showDate && `${new Date(m.start).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} · `}
         {timeText(m.start)} – {timeText(m.end)} · {m.lead?.name || "Deleted lead"} · with {m.host?.name}
       </p>
+      {m.status === "scheduled" && m.sendWhatsApp && !m.whatsappError && (
+        <p className={cn("text-xs font-medium", m.response === "accepted" ? "text-green-700" : m.response === "declined" ? "text-red-600" : "text-muted-foreground")}>
+          {m.response === "accepted" ? "Accepted by lead" : m.response === "declined" ? "Declined by lead: reschedule or cancel" : "Waiting for the lead's reply"}
+        </p>
+      )}
       {m.whatsappError && <p className="text-xs text-red-600">WhatsApp: {m.whatsappError}</p>}
       {m.status === "scheduled" && (
         <div className="flex flex-wrap gap-1.5 pt-1">

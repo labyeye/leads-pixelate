@@ -49,6 +49,11 @@ export default function MeetingCard({ meeting: m, onChange, showDate }: { meetin
         {showDate ? `${new Date(m.start).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })} · ` : ''}
         {timeText(m.start)} – {timeText(m.end)} · {m.lead?.name || 'Deleted lead'} · with {m.host?.name}
       </Text>
+      {m.status === 'scheduled' && m.sendWhatsApp && !m.whatsappError ? (
+        <Text style={[s.sub, m.response === 'accepted' && { color: '#15803D' }, m.response === 'declined' && { color: '#DC2626' }]}>
+          {m.response === 'accepted' ? 'Accepted by lead' : m.response === 'declined' ? 'Declined by lead: reschedule or cancel' : "Waiting for the lead's reply"}
+        </Text>
+      ) : null}
       {m.whatsappError ? <Text style={s.error}>WhatsApp: {m.whatsappError}</Text> : null}
       {m.status === 'scheduled' ? (
         <View style={s.actions}>

@@ -116,6 +116,9 @@ export default function MeetingSetup() {
         {data.templates.map((t: any) => (
           <Text key={t.name} style={s.text}>{t.label}: {t.status}</Text>
         ))}
+        {data.templates.some((t: any) => t.missingButtons) ? (
+          <Text style={s.error}>The confirmation template has no Accept / Decline buttons. Add them as shown in the guide, then sync templates.</Text>
+        ) : null}
         {button('Create meeting templates', () => run(meetingsAPI.createTemplates, 'Submitted to Meta'))}
       </View>
 
@@ -124,6 +127,19 @@ export default function MeetingSetup() {
         <Text style={s.hint}>You need a Google account with Google Calendar, and WhatsApp connected in NestLeads.</Text>
         {GUIDE.map(([h, t], i) => (
           <Text key={h} style={s.guide}><Text style={s.bold}>{i + 1}. {h}. </Text>{t}</Text>
+        ))}
+        <Text style={[s.heading, { marginTop: 10 }]}>How the templates must look</Text>
+        <Text style={s.guide}>
+          Create meeting templates does this for you. To add them by hand in WhatsApp Manager: Category Utility, Language English (en), use the exact
+          name, body and buttons below, give the sample values, submit, then sync templates in NestLeads.
+        </Text>
+        {data.templates.map((t: any) => (
+          <View key={t.name} style={s.tpl}>
+            <Text selectable style={[s.guide, s.bold]}>{t.name}</Text>
+            <Text selectable style={s.guide}>{t.body}</Text>
+            <Text style={s.hint}>Buttons: {t.buttons.length ? `Quick reply "${t.buttons.join('" and "')}"` : 'none'}</Text>
+            <Text style={s.hint}>Samples: {t.samples.map((v: string, i: number) => `{{${i + 1}}} = ${v}`).join(', ')}</Text>
+          </View>
         ))}
         <Text style={[s.heading, { marginTop: 10 }]}>If something goes wrong</Text>
         {HELP.map(([h, t]) => (
@@ -150,4 +166,5 @@ const s = StyleSheet.create({
   btnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   guide: { fontSize: 13, color: '#000', lineHeight: 19 },
   bold: { fontWeight: '700' },
+  tpl: { borderWidth: 1, borderColor: '#000', padding: 8, gap: 4 },
 });
