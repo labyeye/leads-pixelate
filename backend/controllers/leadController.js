@@ -27,6 +27,9 @@ const logActivity = require("../utils/activityLogger");
 const { resolvePincode } = require("../utils/pincode");
 const { nextBatchAssignee } = require("../utils/leadAssignment");
 const { hasPermission } = require("../middleware/checkPermission");
+const { leadScope, seesOwnOnly, phoneKey } = require("../utils/leadAccess");
+const { leadScore } = require("../utils/leadScore");
+const optOut = require("../services/optOutService");
 
 // Fields a user without Leads "update" permission may still change: the status workflow.
 // Everything else (name, phone, assignee, ...) is a lead edit and needs the permission.
@@ -172,27 +175,38 @@ const getLeads = asyncHandler(async (req, res) => {
     ];
   }
 
-  if (req.user.role === "sales_executive") {
+  if (seesOwnOnly(req.user)) {
     query.assignedTo = req.user._id;
   }
 
-  const leads = await Lead.find(query)
-    .populate("assignedTo", "name email")
-    .lean()
-    .sort("-createdAt");
+  // ?page=1&limit=500 for the lead lists; without page, everything (reports need the full history).
+  // ?limit=1 alone is used by pages that only want the count.
+  const size = Math.round(Number(req.query.limit)) || 0;
+  const paged = Number(req.query.page) >= 1;
+  const limited = paged || (size >= 1 && size <= 1000);
+  const limit = Math.min(Math.max(size || 500, 1), 1000);
+
+  const find = Lead.find(query).populate("assignedTo", "name email").sort({ createdAt: -1, _id: -1 }).lean();
+  if (paged) find.skip((Math.floor(Number(req.query.page)) - 1) * limit).select("-statusHistory -notes -files -alerts");
+  if (limited) find.limit(limit);
+  const [leads, count] = await Promise.all([find, limited ? Lead.countDocuments(query) : null]);
+  const total = count ?? leads.length;
+  for (const l of leads) l.score = leadScore(l).score;
 
   res.json({
     success: true,
-    count: leads.length,
-    total: leads.length,
+    count: total,
+    total,
+    pages: limited ? Math.ceil(total / limit) : 1,
     data: leads,
   });
 });
 
 const getLead = asyncHandler(async (req, res) => {
-  const lead = await Lead.findOne({ _id: req.params.id, ...tenantScope(req) })
+  const lead = await Lead.findOne({ _id: req.params.id, ...leadScope(req) })
     .populate("assignedTo", "name email")
     .populate("notes.addedBy", "name")
+    .populate("files.addedBy", "name")
     .populate("statusHistory.changedBy", "name");
 
   if (!lead || lead.deletedAt) {
@@ -200,9 +214,20 @@ const getLead = asyncHandler(async (req, res) => {
     throw new Error("Lead not found");
   }
 
+  const [duplicates, stopped] = await Promise.all([
+    lead.phoneKey
+      ? Lead.find({ ...leadScope(req), phoneKey: lead.phoneKey, tenantId: lead.tenantId, _id: { $ne: lead._id } })
+          .select("name company phone source status createdAt assignedTo")
+          .populate("assignedTo", "name")
+          .limit(10)
+          .lean()
+      : [],
+    optOut.find(lead.tenantId, lead.phone),
+  ]);
+  const { score, reasons } = leadScore(lead);
   res.json({
     success: true,
-    data: lead,
+    data: { ...lead.toJSON(), score, scoreReasons: reasons, duplicates, whatsappOptOut: stopped ? stopped.by : "" },
   });
 });
 
@@ -222,6 +247,24 @@ const createLead = asyncHandler(async (req, res) => {
     interestedProducts,
     location,
   } = req.body;
+
+  // The same number already belongs to a lead: say who has it, and add another only when asked to.
+  const key = phoneKey(phone);
+  if (key && !req.body.allowDuplicate) {
+    const same = await Lead.findOne({ tenantId: req.user.tenantId || null, phoneKey: key, deletedAt: null })
+      .select("name status assignedTo")
+      .populate("assignedTo", "name")
+      .lean();
+    if (same) {
+      const mine = !seesOwnOnly(req.user) || String(same.assignedTo?._id) === String(req.user._id);
+      return res.status(409).json({
+        success: false,
+        code: "DUPLICATE_LEAD",
+        message: `This number is already a lead: ${same.name}${same.assignedTo?.name ? `, with ${same.assignedTo.name}` : ""}`,
+        duplicateId: mine ? same._id : null,
+      });
+    }
+  }
 
   let resolvedLocation = location || "";
   let resolvedState = req.body.state || "";
@@ -283,13 +326,23 @@ const createLead = asyncHandler(async (req, res) => {
   });
 });
 
+// When an offline change really happened; null when it was sent live (or the phone's clock is unusable).
+function offlineTime(value) {
+  const d = new Date(value || NaN);
+  const age = Date.now() - d.getTime();
+  return age > 0 && age < 7 * 864e5 ? d : null;
+}
+
 const updateLead = asyncHandler(async (req, res) => {
-  let lead = await Lead.findOne({ _id: req.params.id, ...tenantScope(req) });
+  let lead = await Lead.findOne({ _id: req.params.id, ...leadScope(req) });
 
   if (!lead || lead.deletedAt) {
     res.status(404);
     throw new Error("Lead not found");
   }
+
+  const { clientId } = req.body;
+  const at = offlineTime(req.body.clientAt);
 
   if (!(await hasPermission(req.user, "Leads", "update"))) {
     if (req.body.status === undefined) {
@@ -302,6 +355,16 @@ const updateLead = asyncHandler(async (req, res) => {
   }
 
   const statusChanged = req.body.status !== undefined;
+
+  // Status changes saved offline by the mobile app arrive later: never twice, and never over newer work.
+  if (statusChanged && clientId) {
+    if (lead.statusHistory.some((h) => h.clientId === String(clientId))) return res.json({ success: true, data: lead });
+    const last = lead.statusHistory[lead.statusHistory.length - 1];
+    if (at && last && last.timestamp > at) {
+      res.status(409);
+      throw new Error(`"${lead.name}" was updated by someone else while you were offline, so your change was not saved`);
+    }
+  }
 
   if (statusChanged) {
     const { VALID_TRANSITIONS, MANDATORY_FIELDS, REQUIRES_DATE } =
@@ -353,7 +416,9 @@ const updateLead = asyncHandler(async (req, res) => {
     }
   }
 
-  const { statusHistory: _ignored, ...updateFields } = safeBody(req.body);
+  const updateFields = safeBody(req.body);
+  for (const k of ["statusHistory", "notes", "files", "alerts", "phoneKey", "mergedInto", "lastReplyAt", "clientId", "clientAt"])
+    delete updateFields[k];
 
   let updateOp;
 
@@ -365,8 +430,9 @@ const updateLead = asyncHandler(async (req, res) => {
     updateFields.stagePath = newStagePath;
 
     const newHistoryEntry = {
+      ...(clientId && { clientId: String(clientId).slice(0, 64) }),
       status: req.body.status,
-      timestamp: new Date(),
+      timestamp: at || new Date(),
       changedBy: req.user._id,
       remarks: req.body.remarks || "",
     };
@@ -389,7 +455,7 @@ const updateLead = asyncHandler(async (req, res) => {
   }
 
   const previousAssignee = String(lead.assignedTo?._id || lead.assignedTo || "");
-  lead = await Lead.findOneAndUpdate({ _id: req.params.id, ...tenantScope(req) }, updateOp, {
+  lead = await Lead.findOneAndUpdate({ _id: req.params.id, ...leadScope(req) }, updateOp, {
     new: true,
     runValidators: true,
   })
@@ -440,7 +506,7 @@ const bulkAssignLeads = asyncHandler(async (req, res) => {
     throw new Error("assignedTo is required");
   }
 
-  const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
+  const tenantFilter = leadScope(req);
   const leads = await Lead.find({
     _id: { $in: leadIds },
     ...tenantFilter,
@@ -489,8 +555,17 @@ const bulkUpdateStatus = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("status is required");
   }
+  if (status === "WON") {
+    res.status(400);
+    throw new Error("Convert leads to clients one at a time, so each client is created correctly");
+  }
+  const dates = {};
+  for (const k of ["followUpDate", "visitScheduledDate", "visitActualDate"]) {
+    const d = new Date(req.body[k] || NaN);
+    if (!Number.isNaN(d.getTime())) dates[k] = d;
+  }
 
-  const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
+  const tenantFilter = leadScope(req);
   const leads = await Lead.find({ _id: { $in: leadIds }, ...tenantFilter });
 
   const { VALID_TRANSITIONS, MANDATORY_FIELDS, REQUIRES_DATE } =
@@ -511,7 +586,7 @@ const bulkUpdateStatus = asyncHandler(async (req, res) => {
 
     const fieldError = validateMandatoryFields(
       status,
-      { status, remarks, lostReason: req.body.lostReason },
+      { status, remarks, lostReason: req.body.lostReason, ...dates },
       lead.status,
       MANDATORY_FIELDS,
       REQUIRES_DATE,
@@ -530,6 +605,8 @@ const bulkUpdateStatus = asyncHandler(async (req, res) => {
       $set: {
         status,
         stagePath: newStagePath,
+        ...dates,
+        ...(remarks && { remarks }),
         ...(status === "DROP" && {
           lostReason: String(req.body.lostReason || "").slice(0, 80),
           competitor: String(req.body.competitor || "").slice(0, 80),
@@ -541,6 +618,7 @@ const bulkUpdateStatus = asyncHandler(async (req, res) => {
           timestamp: new Date(),
           changedBy: req.user._id,
           remarks: remarks || "",
+          ...dates,
         },
       },
     });
@@ -576,7 +654,7 @@ const bulkEmailLeads = asyncHandler(async (req, res) => {
     throw new Error("subject and message are required");
   }
 
-  const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
+  const tenantFilter = leadScope(req);
   const leads = await Lead.find({
     _id: { $in: leadIds },
     ...tenantFilter,
@@ -625,7 +703,7 @@ const bulkEmailLeads = asyncHandler(async (req, res) => {
 // Soft delete: the lead goes to Trash; only an owner/admin can purge it from there.
 const deleteLead = asyncHandler(async (req, res) => {
   const lead = await Lead.findOneAndUpdate(
-    { _id: req.params.id, deletedAt: null, ...tenantScope(req) },
+    { _id: req.params.id, deletedAt: null, ...leadScope(req) },
     { $set: { deletedAt: new Date(), deletedBy: req.user._id } },
   );
 
@@ -659,7 +737,7 @@ const bulkDeleteLeads = asyncHandler(async (req, res) => {
   const filter = {
     _id: { $in: leadIds },
     deletedAt: null,
-    ...tenantScope(req),
+    ...leadScope(req),
   };
   const result = await Lead.updateMany(filter, {
     $set: { deletedAt: new Date(), deletedBy: req.user._id },
@@ -681,19 +759,28 @@ const bulkDeleteLeads = asyncHandler(async (req, res) => {
 });
 
 const addNote = asyncHandler(async (req, res) => {
-  const lead = await Lead.findOne({ _id: req.params.id, ...tenantScope(req) });
+  const lead = await Lead.findOne({ _id: req.params.id, ...leadScope(req) });
 
   if (!lead) {
     res.status(404);
     throw new Error("Lead not found");
   }
 
-  lead.notes.push({
-    text: req.body.text,
-    addedBy: req.user._id,
-  });
-
-  await lead.save();
+  const { clientId } = req.body;
+  const text = String(req.body.text || "").trim();
+  if (!text) {
+    res.status(400);
+    throw new Error("Write a note first");
+  }
+  if (!clientId || !lead.notes.some((n) => n.clientId === String(clientId))) {
+    lead.notes.push({
+      text,
+      addedBy: req.user._id,
+      addedAt: offlineTime(req.body.clientAt) || new Date(),
+      ...(clientId && { clientId: String(clientId).slice(0, 64) }),
+    });
+    await lead.save();
+  }
 
   const populated = await Lead.findById(lead._id)
     .populate("assignedTo", "name email")
@@ -717,7 +804,7 @@ const addNote = asyncHandler(async (req, res) => {
 // Correct the latest status change (wrong stage picked, or a typo in the remark). The lead's current
 // status follows the corrected entry; nothing new is added to the history.
 const editLatestStatus = asyncHandler(async (req, res) => {
-  const lead = await Lead.findOne({ _id: req.params.id, ...tenantScope(req) });
+  const lead = await Lead.findOne({ _id: req.params.id, ...leadScope(req) });
   if (!lead || lead.deletedAt) {
     res.status(404);
     throw new Error("Lead not found");
@@ -833,7 +920,7 @@ const editLatestStatus = asyncHandler(async (req, res) => {
 });
 
 const convertToClient = asyncHandler(async (req, res) => {
-  const lead = await Lead.findOne({ _id: req.params.id, ...tenantScope(req) });
+  const lead = await Lead.findOne({ _id: req.params.id, ...leadScope(req) });
 
   if (!lead) {
     res.status(404);
@@ -1450,7 +1537,7 @@ const getStatusHistoryReport = asyncHandler(async (req, res) => {
 
   const tenantFilter = {};
   if (req.user.tenantId) tenantFilter.tenantId = req.user.tenantId;
-  if (req.user.role === "sales_executive")
+  if (seesOwnOnly(req.user))
     tenantFilter.assignedTo = req.user._id;
 
   const historyMatch = {
@@ -1573,10 +1660,27 @@ const importLeads = asyncHandler(async (req, res) => {
     throw new Error("No leads provided");
   }
 
-  const docs = nonBlankLeads.map((row) => ({
+  const SOURCES = Lead.schema.path("source").enumValues;
+  const sourceOf = (v) => SOURCES.find((x) => x.toLowerCase() === String(v || "").trim().toLowerCase());
+  const defaultSource = sourceOf(req.body.source) || "Manual";
+
+  // Who gets them: the chosen people in turn, else whoever is importing. People who only see their own
+  // leads can import only for themselves.
+  let owners = [];
+  if (Array.isArray(req.body.assigneeIds) && req.body.assigneeIds.length && !seesOwnOnly(req.user)) {
+    const ids = req.body.assigneeIds.map(String).filter((v) => mongoose.isValidObjectId(v));
+    owners = (await User.find({ _id: { $in: ids }, status: "active", ...tenantScope(req) }).select("_id").lean()).map((u) => u._id);
+    if (!owners.length) {
+      res.status(400);
+      throw new Error("None of the chosen people are active in your team");
+    }
+  }
+
+  const allDocs = nonBlankLeads.map((row) => ({
     name: (row.name || "").trim(),
     company: (row.company || "").trim(),
     phone: (row.phone || "").toString().trim(),
+    phoneKey: phoneKey(row.phone),
     email: (row.email || "").toString().trim().toLowerCase(),
     requirement: (row.requirement || "").trim(),
     remarks: (row.remarks || "").trim(),
@@ -1584,7 +1688,7 @@ const importLeads = asyncHandler(async (req, res) => {
     location: (row.location || "").trim(),
     state: (row.state || "").trim(),
     website: (row.website || "").toString().trim(),
-    source: "Manual",
+    source: sourceOf(row.source) || defaultSource,
     tenantId: req.user.tenantId || null,
     assignedTo: req.user._id,
     status: "PENDING CONTACT",
@@ -1598,7 +1702,7 @@ const importLeads = asyncHandler(async (req, res) => {
     ],
   }));
 
-  const invalid = docs.map((d, i) => (!d.name ? i + 1 : null)).filter(Boolean);
+  const invalid = allDocs.map((d, i) => (!d.name ? i + 1 : null)).filter(Boolean);
   if (invalid.length > 0) {
     res.status(400);
     throw new Error(
@@ -1606,12 +1710,48 @@ const importLeads = asyncHandler(async (req, res) => {
     );
   }
 
-  const inserted = await Lead.insertMany(docs, { ordered: false });
+  // Leave out numbers that are already leads, or appear twice in the file.
+  const keys = [...new Set(allDocs.map((d) => d.phoneKey).filter(Boolean))];
+  const seen = new Set(
+    await Lead.distinct("phoneKey", { tenantId: req.user.tenantId || null, deletedAt: null, phoneKey: { $in: keys } }),
+  );
+  const docs = allDocs.filter((d) => {
+    if (!d.phoneKey) return true;
+    if (seen.has(d.phoneKey)) return false;
+    seen.add(d.phoneKey);
+    return true;
+  });
+  const duplicates = allDocs.length - docs.length;
+  if (owners.length) docs.forEach((d, n) => (d.assignedTo = owners[n % owners.length]));
+
+  const inserted = docs.length ? await Lead.insertMany(docs, { ordered: false }) : [];
   res.json({
     success: true,
     count: inserted.length,
-    message: `${inserted.length} leads imported successfully`,
+    duplicates,
+    message:
+      `${inserted.length} leads imported` + (duplicates ? `, ${duplicates} skipped because the number is already a lead` : ""),
   });
+
+  // insertMany skips the "new lead" hooks: one message per person instead of one per lead.
+  const perOwner = new Map();
+  for (const l of inserted) perOwner.set(String(l.assignedTo), (perOwner.get(String(l.assignedTo)) || 0) + 1);
+  for (const [owner, n] of perOwner)
+    if (owner !== String(req.user._id))
+      require("../services/notifyService").notify([owner], {
+        tenantId: req.user.tenantId || null,
+        type: "lead_assigned",
+        title: `${n} imported lead${n > 1 ? "s" : ""} assigned to you`,
+        body: "Open Leads to start calling.",
+        data: { screen: "Leads" },
+      });
+  if (req.body.sendWelcome === true && req.user.tenantId)
+    (async () => {
+      for (const l of inserted) {
+        await funnels.enroll(req.user.tenantId, "lead_created", l);
+        await require("./whatsappController").notify(req.user.tenantId, "lead_welcome", l.phone, [l.name]);
+      }
+    })().catch((e) => log.error("Import welcome failed", { message: e.message }));
 });
 
 const getLeadColumnPreferences = asyncHandler(async (req, res) => {

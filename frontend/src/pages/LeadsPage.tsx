@@ -47,6 +47,7 @@ import {
   Send,
 } from "lucide-react";
 import { LeadDetailPanel } from "@/components/leads/LeadDetailPanel";
+import { BulkLeadBar } from "@/components/leads/BulkLeadBar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -278,6 +279,12 @@ export default function LeadsPage() {
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importPreview, setImportPreview] = useState<any[]>([]);
+  const [importOptions, setImportOptions] = useState<{
+    source: string;
+    assigneeIds: string[];
+    sendWelcome: boolean;
+  }>({ source: "Manual", assigneeIds: [], sendWelcome: false });
+  const [sortBest, setSortBest] = useState(false);
   const [importing, setImporting] = useState(false);
   const [fbSyncing, setFbSyncing] = useState(false);
   const [fbConnected, setFbConnected] = useState(false);
@@ -352,12 +359,6 @@ export default function LeadsPage() {
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
   const [waDialogOpen, setWaDialogOpen] = useState(false);
   const navigate = useNavigate();
-  const [bulkReassignTo, setBulkReassignTo] = useState("");
-  const [bulkReassigning, setBulkReassigning] = useState(false);
-  const [bulkStatus, setBulkStatus] = useState("");
-  const [bulkStatusRemarks, setBulkStatusRemarks] = useState("");
-  const [bulkStatusModalOpen, setBulkStatusModalOpen] = useState(false);
-  const [bulkStatusSaving, setBulkStatusSaving] = useState(false);
   const [bulkEmailModalOpen, setBulkEmailModalOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -500,14 +501,20 @@ export default function LeadsPage() {
     }
   };
 
+  const fetchRun = useRef(0);
   const fetchLeads = async () => {
     try {
       setLoading(true);
       const params: any = {};
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
-      const res = await leadsAPI.getAll(params);
-      setLeads(res.data || []);
+      const run = ++fetchRun.current; // a newer filter wins over pages still arriving for the old one
+      const all = await leadsAPI.getAllPages(params, (list) => {
+        if (run !== fetchRun.current) return;
+        setLeads((prev) => (prev.length > list.length ? prev : list)); // a refresh never shrinks the list half way
+        setLoading(false);
+      });
+      if (run === fetchRun.current) setLeads(all.data);
     } catch (error: any) {
       notify.error("Error fetching leads", error.message);
     } finally {
@@ -764,7 +771,7 @@ export default function LeadsPage() {
 
     try {
       setImporting(true);
-      const res = await leadsAPI.importBulk(sanitized);
+      const res = await leadsAPI.importBulk(sanitized, importOptions);
       notify.success("Import Complete", res.message);
       setImportModalOpen(false);
       setImportFile(null);
@@ -891,63 +898,6 @@ export default function LeadsPage() {
 
   const clearSelection = () => setSelectedLeadIds([]);
 
-  const handleBulkReassign = async () => {
-    if (!bulkReassignTo || selectedLeadIds.length === 0) return;
-    setBulkReassigning(true);
-    try {
-      const res = await leadsAPI.bulkAssign(selectedLeadIds, bulkReassignTo);
-      const assignedUser = allUsers.find((u) => u._id === bulkReassignTo);
-      setLeads((prev) =>
-        prev.map((l) =>
-          selectedLeadIds.includes(l._id || l.id)
-            ? { ...l, assignedTo: assignedUser }
-            : l,
-        ),
-      );
-      notify.success(
-        "Leads Reassigned",
-        `${res.updatedCount} lead(s) reassigned${
-          res.skippedCount ? `, ${res.skippedCount} skipped` : ""
-        }.`,
-      );
-      setSelectedLeadIds([]);
-      setBulkReassignTo("");
-    } catch (error: any) {
-      notify.error("Bulk Reassignment Failed", error.message);
-    } finally {
-      setBulkReassigning(false);
-    }
-  };
-
-  const handleBulkStatusChange = async () => {
-    if (!bulkStatus || selectedLeadIds.length === 0) return;
-    setBulkStatusSaving(true);
-    try {
-      const res = await leadsAPI.bulkUpdateStatus(
-        selectedLeadIds,
-        bulkStatus,
-        bulkStatusRemarks,
-      );
-      notify.success(
-        "Bulk Status Update",
-        `${res.updatedCount} lead(s) updated${
-          res.skipped.length
-            ? `, ${res.skipped.length} skipped (invalid transition or missing fields)`
-            : ""
-        }.`,
-      );
-      fetchLeads();
-      setSelectedLeadIds([]);
-      setBulkStatus("");
-      setBulkStatusRemarks("");
-      setBulkStatusModalOpen(false);
-    } catch (error: any) {
-      notify.error("Bulk Status Update Failed", error.message);
-    } finally {
-      setBulkStatusSaving(false);
-    }
-  };
-
   const handleBulkDelete = async () => {
     if (selectedLeadIds.length === 0) return;
     setBulkDeleting(true);
@@ -1071,6 +1021,7 @@ export default function LeadsPage() {
       );
     })
     .sort((a, b) => {
+      if (sortBest && (a.score ?? -1) !== (b.score ?? -1)) return (b.score ?? -1) - (a.score ?? -1);
       const dateA = new Date(a.createdAt).getTime();
       const dateB = new Date(b.createdAt).getTime();
       return dateB - dateA;
@@ -1083,6 +1034,8 @@ export default function LeadsPage() {
       | { type: "header"; date: string; count: number }
       | { type: "row"; lead: any };
     const items: VItem[] = [];
+    // Best first has no day headings: the days would be mixed up.
+    if (sortBest) return filtered.map((lead) => ({ type: "row", lead }) as VItem);
     const dateCounts: Record<string, number> = {};
     for (const l of filtered) {
       const d = l.indiamartQueryTime
@@ -1102,7 +1055,7 @@ export default function LeadsPage() {
       items.push({ type: "row", lead: l });
     }
     return items;
-  }, [filtered]);
+  }, [filtered, sortBest]);
 
   const rowVirtualizer = useVirtualizer({
     count: virtualList.length,
@@ -1653,7 +1606,11 @@ export default function LeadsPage() {
 
     try {
       setAddLeadLoading(true);
-      const res = await leadsAPI.create(newLead);
+      const res = await leadsAPI.create(newLead).catch((e) => {
+        if (e.status === 409 && window.confirm(`${e.message}\n\nAdd it again anyway?`))
+          return leadsAPI.create({ ...newLead, allowDuplicate: true });
+        throw e;
+      });
       if (res.success) {
         notify.success(
           "Lead Created",
@@ -1943,6 +1900,16 @@ export default function LeadsPage() {
               </DropdownMenuContent>
             </DropdownMenu>
 
+            <button
+              onClick={() => setSortBest((v) => !v)}
+              title="Put the leads most worth calling first"
+              className={cn(
+                "px-3 py-2 font-medium uppercase text-xs tracking-widest border-2 border-black whitespace-nowrap",
+                sortBest ? "bg-[#024BAB] text-white" : "bg-white text-black",
+              )}
+            >
+              Best first
+            </button>
             {selectedLeadIds.length > 0 && (
               <button
                 onClick={() => setBulkDeleteOpen(true)}
@@ -2403,6 +2370,17 @@ export default function LeadsPage() {
       )}
 
       {}
+      {selectedLeadIds.length > 0 && (
+        <BulkLeadBar
+          ids={selectedLeadIds}
+          users={currentUser?.role === "sales_executive" ? [] : allUsers}
+          onClear={() => setSelectedLeadIds([])}
+          onDone={() => {
+            setSelectedLeadIds([]);
+            fetchLeads();
+          }}
+        />
+      )}
       {viewMode === "table" && (
         <div className="flex flex-col xl:flex-row gap-5 items-start">
           {}
@@ -3820,9 +3798,8 @@ export default function LeadsPage() {
                   </table>
                 </div>
                 <p className="text-xs text-gray-500 mt-1.5">
-                  Source will be set to{" "}
-                  <span className="font-medium text-black">Manual</span> for all
-                  imported leads. Column names are case-insensitive.
+                  Add a "source" column to set it per lead. Numbers that are
+                  already leads are skipped. Column names are case-insensitive.
                 </p>
               </div>
 
@@ -3862,6 +3839,55 @@ export default function LeadsPage() {
                   </span>
                 </div>
               )}
+
+              <div className="space-y-3 text-xs">
+                <label className="block">
+                  Source, when a row has none
+                  <select
+                    className="block w-full h-9 border-2 border-black bg-white px-2 mt-1"
+                    value={importOptions.source}
+                    onChange={(e) => setImportOptions((o) => ({ ...o, source: e.target.value }))}
+                  >
+                    {["Manual", "IndiaMART", "TradeIndia", "Justdial", "Website", "Facebook", "Instagram", "Google Ads", "LinkedIn", "WhatsApp"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                {currentUser?.role !== "sales_executive" && allUsers.length > 0 && (
+                  <div>
+                    <p>Share them between (nobody ticked = all to you)</p>
+                    <div className="max-h-32 overflow-y-auto border-2 border-black p-2 mt-1 space-y-1">
+                      {allUsers.map((u) => (
+                        <label key={u._id} className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="accent-black"
+                            checked={importOptions.assigneeIds.includes(u._id)}
+                            onChange={(e) =>
+                              setImportOptions((o) => ({
+                                ...o,
+                                assigneeIds: e.target.checked
+                                  ? [...o.assigneeIds, u._id]
+                                  : o.assigneeIds.filter((x) => x !== u._id),
+                              }))
+                            }
+                          />
+                          {u.name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="accent-black"
+                    checked={importOptions.sendWelcome}
+                    onChange={(e) => setImportOptions((o) => ({ ...o, sendWelcome: e.target.checked }))}
+                  />
+                  Send them the WhatsApp welcome message and start funnels
+                </label>
+              </div>
 
               <div className="flex gap-3 pt-1">
                 <button

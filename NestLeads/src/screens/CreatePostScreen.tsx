@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import Icon from '../components/Icon';
+import YouTubeFields, { youtubeOptions } from '../components/YouTubeFields';
 import ScreenHeader from '../components/ScreenHeader';
 
 import { socialAPI, uploadFile } from '../services/api';
@@ -34,6 +35,13 @@ const NB_SHADOW = {
 
 type PostType = 'image' | 'carousel' | 'reel';
 type Step = 1 | 2 | 3 | 4;
+
+const PLATFORM_LOOK: Record<string, { label: string; icon: string; bg: string; color: string }> = {
+  facebook: { label: 'Facebook Page', icon: 'logo-facebook', bg: '#dbeafe', color: '#1d4ed8' },
+  instagram: { label: 'Instagram Business', icon: 'logo-instagram', bg: '#faf5ff', color: '#7c3aed' },
+  linkedin: { label: 'LinkedIn Page', icon: 'briefcase-outline', bg: '#e0f2fe', color: '#0A66C2' },
+  youtube: { label: 'YouTube Channel', icon: 'play', bg: '#fee2e2', color: '#dc2626' },
+};
 
 const STEP_LABELS = ['Media', 'Caption', 'Accounts', 'Review'];
 
@@ -212,6 +220,7 @@ export default function CreatePostScreen({ navigation }: any) {
     return d;
   });
 
+  const [yt, setYt] = useState(youtubeOptions());
   const [submitting, setSubmitting] = useState(false);
 
   // Load accounts when reaching step 3
@@ -351,6 +360,15 @@ export default function CreatePostScreen({ navigation }: any) {
     });
   };
 
+  // YouTube only takes videos, so its channels drop out when the type changes.
+  const changePostType = (t: PostType) => {
+    setPostType(t);
+    if (t === 'reel') return;
+    const kept = accounts.filter(a => selectedAccountIds.includes(a._id) && a.platform !== 'youtube');
+    setSelectedAccountIds(kept.map(a => a._id));
+    setPlatforms([...new Set(kept.map(a => a.platform))]);
+  };
+
   // ── Validation ─────────────────────────────────────────────────────────────
   const mediaValid =
     postType === 'image'
@@ -386,6 +404,7 @@ export default function CreatePostScreen({ navigation }: any) {
       if (postType === 'reel') {
         payload.videoUrl = videoUrl;
         payload.coverImageUrl = coverUrl;
+        Object.assign(payload, yt);
       }
 
       await socialAPI.createPost(payload);
@@ -413,7 +432,7 @@ export default function CreatePostScreen({ navigation }: any) {
           <TouchableOpacity
             key={t}
             style={[styles.typeBtn, postType === t && styles.typeBtnActive]}
-            onPress={() => setPostType(t)}
+            onPress={() => changePostType(t)}
           >
             <Icon
               name={
@@ -671,15 +690,15 @@ export default function CreatePostScreen({ navigation }: any) {
           <Icon name="link-outline" size={40} color="#e2e8f0" />
           <Text style={styles.emptyTitle}>No accounts connected</Text>
           <Text style={styles.emptySub}>
-            Connect Facebook/Instagram from Social Planner → Connected Accounts
-            on the web app.
+            Connect Facebook, Instagram or YouTube from Social Planner → Social
+            accounts.
           </Text>
         </View>
       ) : (
         <View style={styles.accountList}>
-          {accounts.map(acc => {
+          {accounts.filter(a => a.platform !== 'youtube' || postType === 'reel').map(acc => {
             const selected = selectedAccountIds.includes(acc._id);
-            const isFb = acc.platform === 'facebook';
+            const look = PLATFORM_LOOK[acc.platform] || PLATFORM_LOOK.instagram;
             return (
               <TouchableOpacity
                 key={acc._id}
@@ -692,21 +711,19 @@ export default function CreatePostScreen({ navigation }: any) {
                 <View
                   style={[
                     styles.accountIcon,
-                    { backgroundColor: isFb ? '#dbeafe' : '#faf5ff' },
+                    { backgroundColor: look.bg },
                   ]}
                 >
                   <Icon
-                    name={isFb ? 'logo-facebook' : 'logo-instagram'}
+                    name={look.icon}
                     size={20}
-                    color={isFb ? '#1d4ed8' : '#7c3aed'}
+                    color={look.color}
                   />
                 </View>
                 <View style={styles.accountInfo}>
                   <Text style={styles.accountName}>{acc.accountName}</Text>
                   <Text style={styles.accountPlatform}>
-                    {acc.platform === 'facebook'
-                      ? 'Facebook Page'
-                      : 'Instagram Business'}
+                    {look.label}
                   </Text>
                 </View>
                 <View
@@ -717,6 +734,10 @@ export default function CreatePostScreen({ navigation }: any) {
               </TouchableOpacity>
             );
           })}
+          {postType !== 'reel' && accounts.some(a => a.platform === 'youtube') && (
+            <Text style={styles.hint}>YouTube only takes videos. Choose REEL in step 1 to post there.</Text>
+          )}
+          {platforms.includes('youtube') && <YouTubeFields value={yt} onChange={setYt} />}
         </View>
       )}
     </View>

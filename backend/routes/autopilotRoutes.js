@@ -111,7 +111,7 @@ router.get(
     await campaigns.ensureDefaultCampaign(tenant); // one-time move of the old single setup
     const [list, accounts, counts] = await Promise.all([
       AutopilotCampaign.find({ tenantId: tenant._id }).sort({ createdAt: 1 }),
-      SocialAccount.find({ tenantId: tenant._id, isActive: true })
+      SocialAccount.find({ tenantId: tenant._id, isActive: true, platform: { $in: svc.PLATFORMS } })
         .select("platform accountName profilePicture")
         .lean(),
       monthCounts(tenant._id),
@@ -198,7 +198,7 @@ async function campaignStatus(tenant, campaign) {
   const a = svc.campaignView(tenant, campaign);
   const [all, accounts, counts] = await Promise.all([
     AutopilotCampaign.find({ tenantId: tenant._id }).select("name accountIds"),
-    SocialAccount.find({ tenantId: tenant._id, isActive: true })
+    SocialAccount.find({ tenantId: tenant._id, isActive: true, platform: { $in: svc.PLATFORMS } })
       .select("platform accountName profilePicture")
       .lean(),
     monthCounts(tenant._id),
@@ -349,6 +349,7 @@ one.put(
       const own = await SocialAccount.find({
         _id: { $in: patch.accountIds },
         tenantId: tenant._id,
+        platform: { $in: svc.PLATFORMS }, // no YouTube: Autopilot also makes image posts
       })
         .select("_id")
         .lean();

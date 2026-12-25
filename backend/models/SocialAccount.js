@@ -4,7 +4,7 @@ const socialAccountSchema = new mongoose.Schema(
   {
     platform: {
       type: String,
-      enum: ["facebook", "instagram", "linkedin"],
+      enum: ["facebook", "instagram", "linkedin", "youtube"],
       required: true,
     },
 
@@ -24,6 +24,7 @@ const socialAccountSchema = new mongoose.Schema(
     instagramBusinessAccountId: { type: String, default: "" },
 
     userAccessToken: { type: String, default: "" },
+    refreshToken: { type: String, default: "", select: false }, // YouTube, encrypted
 
     tenantId: {
       type: mongoose.Schema.Types.ObjectId,

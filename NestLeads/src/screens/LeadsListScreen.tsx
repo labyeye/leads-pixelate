@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -34,6 +34,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import ExportFieldsDialog, { type ExportField } from '../components/ExportFieldsDialog';
 import { csvToLeads } from '../lib/leadsImport';
+import DateTimeField from '../components/DateTimeField';
 import {
   categoryOrder,
   getCategoryByStatus,
@@ -219,7 +220,7 @@ export default function LeadsListScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'budget' | 'updated'>('newest');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'budget' | 'updated' | 'best'>('newest');
   const [filters, setFilters] = useState<FilterState>(BLANK_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -247,12 +248,14 @@ export default function LeadsListScreen({ navigation }: Props) {
   }, [navigation, refreshUnread]);
   const [importText, setImportText] = useState('');
   const [importing, setImporting] = useState(false);
+  const [importOwners, setImportOwners] = useState<string[]>([]);
+  const [importWelcome, setImportWelcome] = useState(false);
   const runImport = async () => {
     const { leads: rows, error } = csvToLeads(importText);
     if (error) return Alert.alert('Import', error);
     try {
       setImporting(true);
-      const r = await leadsAPI.importBulk(rows);
+      const r = await leadsAPI.importBulk(rows, { assigneeIds: importOwners, sendWelcome: importWelcome });
       Alert.alert('Import complete', r.message || `${r.count} imported`);
       setImportOpen(false);
       setImportText('');
@@ -268,20 +271,34 @@ export default function LeadsListScreen({ navigation }: Props) {
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const toggleSel = (id: string) =>
     setSelected(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
-  const bulkStatus = async (status: string, lostReason?: string) => {
+  const [bulkDateFor, setBulkDateFor] = useState('');
+  const [bulkDate, setBulkDate] = useState(new Date());
+  const bulkStatus = async (status: string, lostReason?: string, date?: Date) => {
     // Dropping needs a reason first.
     if (status === 'DROP' && !lostReason) {
       setBulkDropAsk(true);
       return;
     }
+    // Every other stage needs a date: the follow-up, or the visit.
+    if (status !== 'DROP' && !date) {
+      const next = new Date();
+      if (status !== 'VISITED') next.setDate(next.getDate() + 1);
+      setBulkDate(next);
+      setBulkDateFor(status);
+      return;
+    }
+    setBulkDateFor('');
     setBulkStatusOpen(false);
     setBulkDropAsk(false);
     try {
-      const r = await leadsAPI.bulkUpdateStatus(selected, status, undefined, lostReason);
+      const r = await leadsAPI.bulkUpdateStatus(selected, status, `Bulk update to ${getStatusLabel(status)}`, lostReason, {
+        ...(status === 'VISIT SCHEDULED' && { visitScheduledDate: date }),
+        ...(status === 'VISITED' ? { visitActualDate: date } : { followUpDate: date }),
+      });
       const skipped = r.skipped?.length || 0;
       Alert.alert(
         'Updated',
-        `${r.updatedCount} lead(s) moved to ${status}.` +
+        `${r.updatedCount} lead(s) moved to ${getStatusLabel(status)}.` +
           (skipped ? `\n${skipped} skipped: ${r.skipped[0]?.reason || ''}` : ''),
       );
       setSelected([]);
@@ -399,18 +416,24 @@ export default function LeadsListScreen({ navigation }: Props) {
       .catch(() => {});
   }, []);
 
+  const fetchRun = useRef(0);
   const fetchLeads = useCallback(
-    async (isRefresh = false) => {
+    async (isRefresh = false, silent = false) => {
       try {
         if (isRefresh) setRefreshing(true);
-        else setLoading(true);
+        else if (!silent) setLoading(true);
         const params: Record<string, string> = {};
         if (filters.startDate) params.startDate = filters.startDate;
         if (filters.endDate) params.endDate = filters.endDate;
-        const res = await leadsAPI.getAll(params);
-        setLeads(res.data || []);
+        const run = ++fetchRun.current; // a newer filter wins over pages still arriving for the old one
+        const all = await leadsAPI.getAllPages(params, list => {
+          if (run !== fetchRun.current) return;
+          setLeads(prev => (prev.length > list.length ? prev : list)); // a refresh never shrinks the list half way
+          setLoading(false);
+        });
+        if (run === fetchRun.current) setLeads(all.data);
       } catch (err: any) {
-        Alert.alert('Error', err.message || 'Failed to load leads');
+        if (!silent) Alert.alert('Error', err.message || 'Failed to load leads');
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -422,6 +445,17 @@ export default function LeadsListScreen({ navigation }: Props) {
   useEffect(() => {
     fetchLeads();
   }, [fetchLeads]);
+
+  // The list stays mounted behind a lead, so pick up edits when coming back to it.
+  const focusedOnce = useRef(false);
+  useEffect(
+    () =>
+      navigation.addListener?.('focus', () => {
+        if (focusedOnce.current) fetchLeads(false, true);
+        focusedOnce.current = true;
+      }),
+    [navigation, fetchLeads],
+  );
 
   const filtered = useMemo(() => {
     const list = leads.filter(l => {
@@ -456,7 +490,9 @@ export default function LeadsListScreen({ navigation }: Props) {
     const num = (l: any) => Number(String(l.budget || '').replace(/[^\d.]/g, '')) || 0;
     const upd = (l: any) => new Date(l.updatedAt || l.createdAt || 0).getTime();
     return [...list].sort((a, b) =>
-      sortBy === 'budget'
+      sortBy === 'best'
+        ? (b.score ?? -1) - (a.score ?? -1) || time(b) - time(a)
+        : sortBy === 'budget'
         ? num(b) - num(a)
         : sortBy === 'updated'
           ? upd(b) - upd(a)
@@ -494,6 +530,7 @@ export default function LeadsListScreen({ navigation }: Props) {
 
   const openSort = () =>
     Alert.alert('Sort leads', undefined, [
+      { text: 'Best leads first', onPress: () => setSortBy('best') },
       { text: 'Newest first', onPress: () => setSortBy('newest') },
       { text: 'Oldest first', onPress: () => setSortBy('oldest') },
       { text: 'Name (A–Z)', onPress: () => setSortBy('name') },
@@ -620,7 +657,6 @@ export default function LeadsListScreen({ navigation }: Props) {
     const budget = /^[\d,.]+$/.test(String(l.budget || '').trim())
       ? `₹${l.budget}`
       : l.budget;
-    const score = Number(l.aiScore);
     const id = l._id || l.id;
     const open = () =>
       selecting ? toggleSel(id) : navigation.navigate('LeadDetail', { leadId: id });
@@ -670,7 +706,7 @@ export default function LeadsListScreen({ navigation }: Props) {
           <View style={styles.metaInfo}>
             {!!l.source && <SourceLogo source={l.source} size={16} />}
             <Text style={styles.metaText} numberOfLines={1}>
-              {[l.source, budget, timeAgo(l.createdAt)].filter(Boolean).join(' · ')}
+              {[l.source, budget, timeAgo(l.createdAt), typeof l.score === 'number' && `Score ${l.score}`].filter(Boolean).join(' · ')}
             </Text>
           </View>
           <TouchableOpacity
@@ -821,6 +857,32 @@ export default function LeadsListScreen({ navigation }: Props) {
               placeholderTextColor="#94a3b8"
               autoCapitalize="none"
             />
+            {users.length > 0 && (
+              <>
+                <Text style={{ color: '#000', fontSize: 12, marginTop: 10, marginBottom: 6 }}>Share them between (none = all to you)</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {users.map(u => {
+                    const on = importOwners.includes(u._id);
+                    return (
+                      <TouchableOpacity
+                        key={u._id}
+                        style={[styles.pillBtn, on && styles.pillBtnActive]}
+                        onPress={() => setImportOwners(p => (on ? p.filter(x => x !== u._id) : [...p, u._id]))}
+                      >
+                        <Text style={[styles.pillBtnText, on && { color: '#fff' }]}>{u.name}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}
+              onPress={() => setImportWelcome(v => !v)}
+            >
+              <Icon name={importWelcome ? 'checkmark-circle' : 'stop'} size={18} color={importWelcome ? '#024BAB' : '#94a3b8'} />
+              <Text style={{ color: '#000', fontSize: 12 }}>Send the WhatsApp welcome message</Text>
+            </TouchableOpacity>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
               <TouchableOpacity style={[styles.pillBtn, { flex: 1, justifyContent: 'center' }]} onPress={() => setImportOpen(false)}>
                 <Text style={styles.pillBtnText}>Cancel</Text>
@@ -1001,30 +1063,46 @@ export default function LeadsListScreen({ navigation }: Props) {
         animationType="slide"
         onRequestClose={() => {
           setBulkDropAsk(false);
+          setBulkDateFor('');
           setBulkStatusOpen(false);
         }}
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, { maxHeight: '70%' }]}>
             <Text style={styles.modalTitle}>
-              {bulkDropAsk ? `Why drop ${selected.length} lead(s)?` : `Set status for ${selected.length}`}
+              {bulkDropAsk
+                ? `Why drop ${selected.length} lead(s)?`
+                : bulkDateFor
+                  ? `${bulkDateFor === 'VISIT SCHEDULED' ? 'Visit' : bulkDateFor === 'VISITED' ? 'Visited on' : 'Follow-up'} date for ${selected.length} lead(s)`
+                  : `Set status for ${selected.length}`}
             </Text>
-            <ScrollView>
+            {!!bulkDateFor && (
+              <>
+                <DateTimeField value={bulkDate} onChange={setBulkDate} />
+                <TouchableOpacity
+                  style={[styles.pillBtn, styles.pillBtnActive, { justifyContent: 'center', marginTop: 12, paddingVertical: 12 }]}
+                  onPress={() => bulkStatus(bulkDateFor, undefined, bulkDate)}
+                >
+                  <Text style={[styles.pillBtnText, { color: '#fff' }]}>Move to {getStatusLabel(bulkDateFor)}</Text>
+                </TouchableOpacity>
+              </>
+            )}
+            {!bulkDateFor && <ScrollView>
               {bulkDropAsk
                 ? getLostReasons().map(r => (
                     <TouchableOpacity key={r} style={{ paddingVertical: 12 }} onPress={() => bulkStatus('DROP', r)}>
                       <Text style={{ color: '#000', fontWeight: '500' }}>{r}</Text>
                     </TouchableOpacity>
                   ))
-                : ALL_STATUSES.map(st => (
+                : ALL_STATUSES.filter(st => st !== 'WON').map(st => (
                     <TouchableOpacity key={st} style={{ paddingVertical: 12 }} onPress={() => bulkStatus(st)}>
                       <Text style={{ color: '#000', fontWeight: '500' }}>{getStatusLabel(st) || st}</Text>
                     </TouchableOpacity>
                   ))}
-            </ScrollView>
+            </ScrollView>}
             <TouchableOpacity
               style={{ paddingVertical: 12 }}
-              onPress={() => (bulkDropAsk ? setBulkDropAsk(false) : setBulkStatusOpen(false))}
+              onPress={() => (bulkDropAsk ? setBulkDropAsk(false) : bulkDateFor ? setBulkDateFor('') : setBulkStatusOpen(false))}
             >
               <Text style={{ color: '#64748b' }}>Cancel</Text>
             </TouchableOpacity>

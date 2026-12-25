@@ -112,7 +112,7 @@ export default function DashboardScreen({ navigation }: any) {
       // Load recent leads for notifications
       try {
         const { leadsAPI } = require('../services/api');
-        const leadsRes = await leadsAPI.getAll();
+        const leadsRes = await leadsAPI.getAllPages();
         const all = leadsRes.data || [];
         const sorted = [...all].sort(
           (a: any, b: any) =>

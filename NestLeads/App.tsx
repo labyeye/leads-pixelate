@@ -26,6 +26,7 @@ import {
 } from './src/navigation/navigationRef';
 import { setupPushNotifications } from './src/services/pushService';
 import TermsGate from './src/components/TermsGate';
+import OfflineBar from './src/components/OfflineBar';
 import { useLeadPolling } from './src/hooks/useLeadPolling';
 import storage from './src/utils/storage';
 
@@ -118,6 +119,7 @@ function RootNavigator() {
   if (!user) return <AuthNavigator />;
   return (
     <>
+      <OfflineBar />
       <AppNavigator />
       <TermsGate />
     </>

@@ -18,6 +18,7 @@ import Icon from '../components/Icon';
 import ScreenHeader from '../components/ScreenHeader';
 import WhatsAppLogo from '../components/WhatsAppLogo';
 import { whatsappAPI } from '../services/api';
+import { navigateToLead } from '../navigation/navigationRef';
 
 const DAY = 24 * 60 * 60 * 1000;
 const timeOf = (d?: string) =>
@@ -109,7 +110,7 @@ export default function WhatsAppInboxScreen({ navigation }: any) {
           ) : open && !!open.leadId ? (
             <TouchableOpacity
               hitSlop={8}
-              onPress={() => navigation.navigate('LeadsStack', { screen: 'LeadDetail', params: { leadId: open.leadId } })}
+              onPress={() => navigateToLead(open.leadId)}
             >
               <Text style={{ fontSize: 12, fontWeight: '500', color: '#024BAB' }}>View lead</Text>
             </TouchableOpacity>

@@ -87,6 +87,9 @@ const updateSettings = asyncHandler(async (req, res) => {
       .slice(0, 30);
   }
 
+  delete body.leadAlertsDay;
+  if ("leadAlerts" in body) body.leadAlerts = require("../services/leadAlertService").sanitize(body.leadAlerts || {});
+
   if ("contactTagColors" in body) {
     const c = body.contactTagColors || {};
     const hex = (v) => (/^#[0-9a-fA-F]{6}$/.test(String(v || "")) ? String(v).toLowerCase() : "");

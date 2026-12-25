@@ -31,6 +31,8 @@ connectDB().then(async () => {
   cron.schedule("*/5 * * * *", require("./services/taskAlertService").runTaskAlerts);
   cron.schedule("0 * * * *", runAutopilotCron);
   cron.schedule("*/5 * * * *", require("./services/meetingService").runMeetingJobs);
+  require("./models/Lead").fillPhoneKeys().catch((e) => log.error("Could not fill phone keys", { message: e.message }));
+  cron.schedule("*/5 * * * *", () => require("./services/leadAlertService").runLeadAlerts());
   cron.schedule("*/5 * * * *", () =>
     require("./services/indiamartMailService").runAll().catch((e) => log.error("IndiaMART mail cron failed", { message: e.message })),
   );
@@ -209,10 +211,14 @@ if (process.env.NODE_ENV === "development") {
 }
 
 // Usage/health metrics for the CRM dashboard (page views, active users, crashes, API success).
-const tele = require("./utils/telemetry")("NESTLEADS_SECRET");
+const tele = require("./utils/telemetry")(
+  "NESTLEADS_SECRET",
+  require("./utils/teamActivity").teamActivity,
+);
 app.use(tele.middleware);
 app.use("/api/telemetry", tele.ingest);
 app.use("/api/crm/metrics", tele.metrics);
+app.use("/api/crm/adoption", tele.guard, require("./utils/adoption").router);
 app.use("/api/crm/accounts", require("./utils/crmAccounts")("NESTLEADS_SECRET", require("./utils/crmAdapter")));
 
 {

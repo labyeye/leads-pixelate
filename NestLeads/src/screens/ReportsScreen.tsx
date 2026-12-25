@@ -340,7 +340,7 @@ export default function ReportsScreen({ navigation }: any) {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
       const [leadsRes, usersRes] = await Promise.all([
-        leadsAPI.getAll(),
+        leadsAPI.getAllPages(),
         usersAPI.getAll(),
       ]);
       setLeads(leadsRes.data || []);

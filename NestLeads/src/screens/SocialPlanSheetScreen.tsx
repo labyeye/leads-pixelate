@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
+import YouTubeFields, { youtubeOptions } from '../components/YouTubeFields';
 import ScreenHeader from '../components/ScreenHeader';
 import DateTimeField from '../components/DateTimeField';
 import MediaUploadField from '../components/MediaUploadField';
@@ -24,7 +25,7 @@ import { socialAPI, socialPlanAPI, usersAPI } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 
 const PRIMARY = '#024BAB';
-const PLATFORMS = ['instagram', 'facebook', 'linkedin'];
+const PLATFORMS = ['instagram', 'facebook', 'linkedin', 'youtube'];
 const TYPES = ['image', 'carousel', 'reel'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -338,18 +339,22 @@ function ScheduleModal({
   const [media, setMedia] = useState<string[]>([]);
   const [video, setVideo] = useState<string[]>([]);
   const [cover, setCover] = useState<string[]>([]);
+  const [yt, setYt] = useState(youtubeOptions());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     socialAPI
       .getAccounts()
       .then((r: any) => {
-        const active = (r.data || []).filter((a: any) => a.isActive);
+        const active = (r.data || []).filter(
+          // YouTube only takes videos.
+          (a: any) => a.isActive && (a.platform !== 'youtube' || plan.postType === 'reel'),
+        );
         setAccounts(active);
         setAccountIds(active.filter((a: any) => plan.platforms.includes(a.platform)).map((a: any) => a._id));
       })
       .catch(() => Alert.alert('Could not load accounts'));
-  }, [plan.platforms]);
+  }, [plan.platforms, plan.postType]);
 
   const type = plan.postType;
   const mediaOk =
@@ -371,6 +376,7 @@ function ScheduleModal({
         mediaUrls: media,
         videoUrl: video[0] || '',
         coverImageUrl: cover[0] || '',
+        ...yt,
         scheduledAt: when.toISOString(),
       });
       Alert.alert('Post scheduled');
@@ -433,6 +439,9 @@ function ScheduleModal({
             <FieldLabel>Hashtags</FieldLabel>
             <TextInput style={s.input} value={hashtags} autoCapitalize="none" onChangeText={setHashtags} placeholder="#offer #diwali" />
           </View>
+          {accounts.some(a => a.platform === 'youtube' && accountIds.includes(a._id)) && (
+            <YouTubeFields value={yt} onChange={setYt} />
+          )}
           <View>
             <FieldLabel>Publish date & time</FieldLabel>
             <DateTimeField value={when} onChange={setWhen} />

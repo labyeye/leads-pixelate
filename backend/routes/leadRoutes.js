@@ -160,7 +160,13 @@ router
   .put(updateLead)
   .delete(checkPermission("Leads", "delete"), deleteLead);
 
+const extras = require("../controllers/leadExtrasController");
 router.post("/:id/notes", addNote);
+router.post("/:id/merge", checkPermission("Leads", "delete"), extras.mergeLead);
+router.post("/:id/files", extras.addFile);
+router.delete("/:id/files/:fileId", extras.removeFile);
+router.put("/:id/whatsapp-opt-out", extras.setOptOut);
+router.post("/:id/calls", extras.logCall);
 router.put("/:id/status-history/latest", editLatestStatus);
 router.post(
   "/:id/convert",

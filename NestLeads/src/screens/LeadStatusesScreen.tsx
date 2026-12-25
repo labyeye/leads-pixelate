@@ -9,6 +9,7 @@ import {
   StatusBar,
   ScrollView,
   Alert,
+  Switch,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
@@ -40,6 +41,9 @@ export default function LeadStatusesScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [groups, setGroups] = useState<string[]>([]);
+  // Only the account owner may change the pipeline; the server ignores it from anyone else.
+  const [isOwner, setIsOwner] = useState(true);
   const [customStatuses, setLocalCustomStatuses] = useState<CustomLeadStatus[]>(
     [],
   );
@@ -50,7 +54,9 @@ export default function LeadStatusesScreen({ navigation }: any) {
       const res = await settingsAPI.get();
       const list = res.data?.customLeadStatuses || [];
       setLocalCustomStatuses(list);
-      setCustomLeadStatuses(list);
+      setGroups(res.data?.customLeadCategories || []);
+      setIsOwner(!!(res as any).isOwner);
+      setCustomLeadStatuses(list, res.data?.customLeadCategories || [], res.data?.hiddenLeadStatuses || []);
     } catch (e: any) {
       Alert.alert('Error', e.message);
     } finally {
@@ -62,7 +68,7 @@ export default function LeadStatusesScreen({ navigation }: any) {
     load();
   }, [load]);
 
-  const addStatus = (category: string) => {
+  const addStatus = (category: string, preset: Partial<CustomLeadStatus> = {}) => {
     const tempValue = `NEW_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     setLocalCustomStatuses(prev => [
       ...prev,
@@ -72,6 +78,7 @@ export default function LeadStatusesScreen({ navigation }: any) {
         label: 'New Stage',
         colorKey: 'slate',
         order: prev.filter(s => s.category === category).length,
+        ...preset,
       },
     ]);
   };
@@ -122,9 +129,9 @@ export default function LeadStatusesScreen({ navigation }: any) {
       <ScreenHeader icon="pricetag-outline" title="Lead Statuses" onBack={() => navigation.goBack()} right={
           <>
         <TouchableOpacity
-          style={styles.saveBtn}
+          style={[styles.saveBtn, !isOwner && { opacity: 0.4 }]}
           onPress={handleSave}
-          disabled={saving}
+          disabled={saving || !isOwner}
         >
           {saving ? (
             <ActivityIndicator size="small" color="#fff" />
@@ -149,23 +156,23 @@ export default function LeadStatusesScreen({ navigation }: any) {
           <View style={styles.noteBox}>
             <Icon name="pricetag-outline" size={16} color="#024BAB" />
             <Text style={styles.noteText}>
-              Add brand-new stages within New Lead, Discussion, or Quotation.
-              New stages inherit that category's transition rules (drop, jump to
-              Discussion/Quotation) automatically.
+              {isOwner
+                ? 'Add your own stages, like "Not Picked". They show as a button when you change a lead\'s status. Press Save when done.'
+                : 'Only the account owner can change these stages.'}
             </Text>
           </View>
 
-          {EXTENDABLE_CATEGORIES.map(cat => {
+          {[...EXTENDABLE_CATEGORIES, ...groups].map(cat => {
             const stagesInCat = customStatuses.filter(s => s.category === cat);
             return (
               <View key={cat} style={styles.categoryBlock}>
                 <Text style={styles.categoryTitle}>{cat}</Text>
-                <Text style={styles.categoryFixed}>
+                {!groups.includes(cat) && <Text style={styles.categoryFixed}>
                   Fixed stages:{' '}
                   {categories[cat]
                     ?.filter(v => !stagesInCat.some(s => s.value === v))
                     .join(', ')}
-                </Text>
+                </Text>}
 
                 {stagesInCat.map(s => {
                   const selectedPreset =
@@ -210,6 +217,32 @@ export default function LeadStatusesScreen({ navigation }: any) {
                           />
                         </TouchableOpacity>
                       </View>
+                      <View style={styles.ruleRow}>
+                        <Text style={styles.ruleText}>Remarks required</Text>
+                        <Switch
+                          value={s.requireRemarks !== false}
+                          onValueChange={v => updateStatus(s.value, { requireRemarks: v })}
+                        />
+                      </View>
+                      <View style={styles.ruleRow}>
+                        <Text style={styles.ruleText}>Follow-up date required</Text>
+                        <Switch
+                          value={s.requireFollowUp !== false}
+                          onValueChange={v => updateStatus(s.value, { requireFollowUp: v })}
+                        />
+                      </View>
+                      {s.requireFollowUp !== false && (
+                        <View style={styles.ruleRow}>
+                          <Text style={styles.ruleText}>Suggest follow-up after (days)</Text>
+                          <TextInput
+                            style={styles.daysInput}
+                            keyboardType="number-pad"
+                            maxLength={2}
+                            value={String(s.autoFollowUpDays || 0)}
+                            onChangeText={v => updateStatus(s.value, { autoFollowUpDays: Math.min(90, Number(v) || 0) })}
+                          />
+                        </View>
+                      )}
                     </View>
                   );
                 })}
@@ -221,6 +254,23 @@ export default function LeadStatusesScreen({ navigation }: any) {
                   <Icon name="add" size={14} color="#024BAB" />
                   <Text style={styles.addStageBtnText}>Add Stage to {cat}</Text>
                 </TouchableOpacity>
+                {!stagesInCat.some(s => /not\s*pick/i.test(s.label)) && (
+                  <TouchableOpacity
+                    style={styles.addStageBtn}
+                    onPress={() =>
+                      addStatus(cat, {
+                        label: 'Not Picked',
+                        colorKey: 'red',
+                        requireRemarks: false,
+                        requireFollowUp: true,
+                        autoFollowUpDays: 1,
+                      })
+                    }
+                  >
+                    <Icon name="call-outline" size={14} color="#024BAB" />
+                    <Text style={styles.addStageBtnText}>Add "Not Picked" (call again next day)</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             );
           })}
@@ -323,6 +373,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  ruleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ruleText: { fontSize: 12, color: '#000' },
+  daysInput: { borderWidth: 2, borderRadius: 8, borderColor: '#000', width: 54, paddingVertical: 5, textAlign: 'center', color: '#000' },
   addStageBtn: {
     flexDirection: 'row',
     alignItems: 'center',

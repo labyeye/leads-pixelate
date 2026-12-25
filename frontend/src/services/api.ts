@@ -583,6 +583,30 @@ export const uploadAPI = {
 };
 
 export const leadsAPI = {
+  // The whole list in pages of 500: onPage gets what has arrived so far, so the first leads show at once.
+  getAllPages: async (params: Record<string, string> = {}, onPage?: (leads: any[]) => void) => {
+    const page = (n: number) =>
+      request<{ data: any[]; pages: number }>(
+        `/leads?${new URLSearchParams({ ...params, page: String(n), limit: "500" })}`,
+      );
+    const first = await page(1);
+    const byId = new Map<string, any>(first.data.map((l) => [l._id, l]));
+    onPage?.([...byId.values()]);
+    for (let n = 2; n <= first.pages; n += 3) {
+      const batch = [n, n + 1, n + 2].filter((x) => x <= first.pages);
+      for (const r of await Promise.all(batch.map(page))) r.data.forEach((l) => byId.set(l._id, l));
+      onPage?.([...byId.values()]);
+    }
+    return { data: [...byId.values()] };
+  },
+  merge: (id: string, from: string) =>
+    request<any>(`/leads/${id}/merge`, { method: "POST", body: JSON.stringify({ from }) }),
+  addFile: (id: string, file: { url: string; name: string }) =>
+    request<any>(`/leads/${id}/files`, { method: "POST", body: JSON.stringify(file) }),
+  removeFile: (id: string, fileId: string) =>
+    request<any>(`/leads/${id}/files/${fileId}`, { method: "DELETE" }),
+  setOptOut: (id: string, optOut: boolean) =>
+    request<any>(`/leads/${id}/whatsapp-opt-out`, { method: "PUT", body: JSON.stringify({ optOut }) }),
   getAll: (params?: Record<string, string>) => {
     const query = params ? "?" + new URLSearchParams(params).toString() : "";
     return request<{
@@ -641,14 +665,19 @@ export const leadsAPI = {
         body: JSON.stringify({ leadIds, assignedTo }),
       },
     ),
-  bulkUpdateStatus: (leadIds: string[], status: string, remarks?: string) =>
+  bulkUpdateStatus: (
+    leadIds: string[],
+    status: string,
+    remarks?: string,
+    extra: { lostReason?: string; followUpDate?: Date; visitScheduledDate?: Date; visitActualDate?: Date } = {},
+  ) =>
     request<{
       success: boolean;
       updatedCount: number;
       skipped: { id: string; name: string; reason: string }[];
     }>("/leads/bulk-status", {
       method: "POST",
-      body: JSON.stringify({ leadIds, status, remarks }),
+      body: JSON.stringify({ leadIds, status, remarks, ...extra }),
     }),
   bulkDelete: (leadIds: string[]) =>
     request<{ success: boolean; deletedCount: number; message: string }>(
@@ -664,10 +693,13 @@ export const leadsAPI = {
       method: "POST",
       body: JSON.stringify({ leadIds, subject, message }),
     }),
-  importBulk: (leads: any[]) =>
-    request<{ success: boolean; count: number; message: string }>(
+  importBulk: (
+    leads: any[],
+    options: { source?: string; assigneeIds?: string[]; sendWelcome?: boolean } = {},
+  ) =>
+    request<{ success: boolean; count: number; duplicates: number; message: string }>(
       "/leads/import",
-      { method: "POST", body: JSON.stringify({ leads }) },
+      { method: "POST", body: JSON.stringify({ leads, ...options }) },
     ),
   getColumnPreferences: () =>
     request<{ success: boolean; data: Record<string, boolean> }>(
@@ -1954,6 +1986,8 @@ export const socialAPI = {
     request<{ success: boolean; data: any }>("/social/engagement"),
   getFollowers: (days = 30) =>
     request<{ success: boolean; data: any }>(`/social/followers?days=${days}`),
+  getGrowth: (months: 6 | 12 = 6) =>
+    request<{ success: boolean; data: any }>(`/social/growth?months=${months}`),
   importInstagram: (accountIds?: string[]) =>
     request<{ success: boolean; data: any }>("/social/instagram/import", {
       method: "POST",
@@ -2020,6 +2054,10 @@ export const socialAPI = {
   getLinkedInAuthUrl: () =>
     request<{ success: boolean; data: { authUrl: string } }>(
       "/social/auth/linkedin",
+    ),
+  getYouTubeAuthUrl: () =>
+    request<{ success: boolean; data: { authUrl: string } }>(
+      "/social/auth/youtube",
     ),
   fetchFacebookPages: (userToken: string) =>
     request<{ success: boolean; data: any[] }>("/social/auth/facebook/pages", {

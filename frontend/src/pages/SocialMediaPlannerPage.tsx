@@ -1,5 +1,10 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { socialAPI, usersAPI } from "@/services/api";
+import {
+  YouTubeFields,
+  youtubeOptions,
+  type YouTubeOptions,
+} from "@/components/social/YouTubeFields";
 import { MediaUpload } from "@/components/social/MediaUpload";
 import { SocialAnalyticsDashboard } from "@/components/social/SocialAnalyticsDashboard";
 import { LinkedInIcon } from "@/components/icons/LinkedInIcon";
@@ -66,6 +71,7 @@ import {
   Info,
   Users,
   X,
+  Youtube,
 } from "lucide-react";
 import {
   format,
@@ -115,6 +121,10 @@ interface SocialPost {
   facebookPostId?: string;
   instagramPostId?: string;
   linkedinPostId?: string;
+  youtubePostId?: string;
+  youtubeTitle?: string;
+  youtubePrivacy?: YouTubeOptions["youtubePrivacy"];
+  youtubeMadeForKids?: boolean;
   postedAt?: string;
   failureReason?: string;
   createdBy?: { name: string };
@@ -593,6 +603,7 @@ function PostsTab({
                     ["instagram", "Instagram"],
                     ["facebook", "Facebook"],
                     ["linkedin", "LinkedIn"],
+                    ["youtube", "YouTube"],
                   ],
                 },
                 {
@@ -816,6 +827,9 @@ function PostsTab({
                           )}
                           {post.platforms.includes("linkedin") && (
                             <LinkedInIcon className="w-4 h-4" />
+                          )}
+                          {post.platforms.includes("youtube") && (
+                            <Youtube className="w-4 h-4 text-red-600" />
                           )}
                         </div>
                       </td>
@@ -1437,6 +1451,10 @@ function PostWizard({
     editingPost?.coverImageUrl || savedDraft?.coverImageUrl || "",
   );
 
+  const [yt, setYt] = useState<YouTubeOptions>(() =>
+    youtubeOptions(editingPost || savedDraft?.yt),
+  );
+
   const [caption, setCaption] = useState(
     editingPost?.caption || savedDraft?.caption || "",
   );
@@ -1481,6 +1499,7 @@ function PostWizard({
       mediaUrlInputs,
       videoUrl,
       coverImageUrl,
+      yt,
       caption,
       hashtagInput,
       scheduledDate,
@@ -1495,6 +1514,7 @@ function PostWizard({
     mediaUrlInputs,
     videoUrl,
     coverImageUrl,
+    yt,
     caption,
     hashtagInput,
     scheduledDate,
@@ -1543,6 +1563,12 @@ function PostWizard({
     ),
   );
 
+  const toYouTube = platforms.includes("youtube");
+  // YouTube only takes videos.
+  useEffect(() => {
+    if (toYouTube) setPostType("reel");
+  }, [toYouTube]);
+
   const hashtags = hashtagInput
     .split(/[\s,]+/)
     .map((h) => h.trim())
@@ -1583,6 +1609,7 @@ function PostWizard({
         mediaUrls: postType === "carousel" ? mediaUrls : [],
         videoUrl: postType === "reel" ? videoUrl.trim() : "",
         coverImageUrl: postType === "reel" ? coverImageUrl.trim() : "",
+        ...yt,
         scheduledAt,
         scheduledBy,
       };
@@ -1669,6 +1696,7 @@ function PostWizard({
                 setMediaUrlInputs(["", ""]);
                 setVideoUrl("");
                 setCoverImageUrl("");
+                setYt(youtubeOptions());
                 setCaption("");
                 setHashtagInput("");
                 setScheduledDate("");
@@ -1699,12 +1727,12 @@ function PostWizard({
                       <AlertCircle className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
                       <p className="text-xs text-orange-700">
                         No connected accounts yet. Go to "Connected Accounts"
-                        and connect Facebook/Instagram/LinkedIn first.
+                        and connect Facebook, Instagram, LinkedIn or YouTube first.
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {["facebook", "instagram", "linkedin"].map((platform) => {
+                      {["facebook", "instagram", "linkedin", "youtube"].map((platform) => {
                         const list = accounts.filter(
                           (a) => a.platform === platform,
                         );
@@ -1716,7 +1744,9 @@ function PostWizard({
                                 ? "Facebook Pages"
                                 : platform === "linkedin"
                                   ? "LinkedIn Pages"
-                                  : "Instagram"}
+                                  : platform === "youtube"
+                                    ? "YouTube Channels"
+                                    : "Instagram"}
                             </p>
                             <div className="space-y-1.5">
                               {list.map((a) => (
@@ -1733,6 +1763,8 @@ function PostWizard({
                                     <Facebook className="w-4 h-4 text-blue-600 shrink-0" />
                                   ) : platform === "linkedin" ? (
                                     <LinkedInIcon className="w-4 h-4 shrink-0" />
+                                  ) : platform === "youtube" ? (
+                                    <Youtube className="w-4 h-4 text-red-600 shrink-0" />
                                   ) : (
                                     <Instagram className="w-4 h-4 text-purple-600 shrink-0" />
                                   )}
@@ -1763,13 +1795,14 @@ function PostWizard({
                         [
                           { id: "image", label: "Image" },
                           { id: "carousel", label: "Carousel" },
-                          { id: "reel", label: "Reel" },
+                          { id: "reel", label: "Reel / Video" },
                         ] as { id: PostType; label: string }[]
                       ).map(({ id, label }) => (
                         <button
                           key={id}
                           onClick={() => setPostType(id)}
-                          className={`py-2.5 rounded-lg border-2 text-sm font-medium transition-all ${
+                          disabled={toYouTube && id !== "reel"}
+                          className={`py-2.5 rounded-lg border-2 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                             postType === id
                               ? "border-primary-900 bg-primary/5 text-primary-900"
                               : "border-border text-muted-foreground hover:border-muted-foreground/40"
@@ -1779,6 +1812,12 @@ function PostWizard({
                         </button>
                       ))}
                     </div>
+                    {toYouTube && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        YouTube only takes videos. Vertical videos up to 3
+                        minutes become Shorts.
+                      </p>
+                    )}
                   </div>
 
                   {postType === "image" && (
@@ -1825,7 +1864,11 @@ function PostWizard({
                         </Label>
                         <MediaUpload
                           kind="video"
-                          rule="reel"
+                          rule={
+                            platforms.some((p) => p !== "youtube")
+                              ? "reel"
+                              : undefined
+                          }
                           value={videoUrl ? [videoUrl] : []}
                           onChange={(u) => setVideoUrl(u[0] || "")}
                         />
@@ -1894,6 +1937,8 @@ function PostWizard({
                       </div>
                     )}
                   </div>
+
+                  {toYouTube && <YouTubeFields value={yt} onChange={setYt} />}
                 </>
               )}
 
@@ -2051,6 +2096,12 @@ function PostWizard({
                         users.find((u) => u._id === scheduledBy)?.name || "—"
                       }
                     />
+                    {toYouTube && (
+                      <SummaryRow
+                        label="YouTube"
+                        value={`${yt.youtubeTitle.trim() || caption.trim().split("\n")[0].slice(0, 100)} (${yt.youtubePrivacy})`}
+                      />
+                    )}
                     <SummaryRow
                       label="Hashtags"
                       value={hashtags.length ? hashtags.join(" ") : "None"}
@@ -2159,6 +2210,22 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
     }
   }, [fetchAccounts]);
 
+  const [connectingYouTube, setConnectingYouTube] = useState(false);
+  const connectYouTube = async () => {
+    setConnectingYouTube(true);
+    try {
+      const res = await socialAPI.getYouTubeAuthUrl();
+      window.location.href = res.data.authUrl;
+    } catch (err: any) {
+      toast({
+        title: "Couldn't connect YouTube",
+        description: err.message,
+        variant: "destructive",
+      });
+      setConnectingYouTube(false);
+    }
+  };
+
   const stopSync = () => {
     syncAbort.current?.abort();
     syncAbort.current = null;
@@ -2235,6 +2302,12 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
       Icon: LinkedInIcon,
       badge: "bg-white",
     },
+    {
+      label: "YouTube",
+      platform: "youtube",
+      Icon: Youtube,
+      badge: "bg-red-600 text-white",
+    },
   ].map((g) => ({
     ...g,
     items: accounts.filter((a) => a.platform === g.platform),
@@ -2246,14 +2319,29 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
         <div>
           <h2 className="font-medium text-base">Connected Accounts</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Fetched from the Facebook account connected on{" "}
+            Facebook and Instagram come from the account connected on{" "}
             <Link to="/integrations" className="underline underline-offset-2">
               Integrations
             </Link>
-            .
+            . Connect YouTube here.
           </p>
         </div>
         <div className="flex gap-2">
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={connectYouTube}
+              disabled={connectingYouTube}
+            >
+              {connectingYouTube ? (
+                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+              ) : (
+                <Youtube className="w-4 h-4 mr-1 text-red-600" />
+              )}
+              Connect YouTube
+            </Button>
+          )}
           {syncing && (
             <Button
               variant="outline"
@@ -2441,6 +2529,7 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
             <AlertDialogDescription>
               Scheduled posts targeting these accounts will fail. Refresh brings
               them back while the Integrations login can still reach them.
+              YouTube channels have to be connected again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2468,7 +2557,8 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
             <AlertDialogTitle>Disconnect Account?</AlertDialogTitle>
             <AlertDialogDescription>
               Scheduled posts targeting this account will fail. Refresh brings
-              it back while the Integrations login can still reach it.
+              it back while the Integrations login can still reach it. A YouTube
+              channel has to be connected again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2525,6 +2615,10 @@ function PostDetailModal({
 
   const liLink = post.linkedinPostId
     ? `https://www.linkedin.com/feed/update/${encodeURIComponent(post.linkedinPostId)}`
+    : null;
+
+  const ytLink = post.youtubePostId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(post.youtubePostId)}`
     : null;
 
   return (
@@ -2594,6 +2688,11 @@ function PostDetailModal({
             {post.platforms.includes("linkedin") && (
               <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 bg-sky-100 text-sky-700 border border-sky-300 font-medium">
                 <LinkedInIcon className="w-3 h-3" /> LinkedIn
+              </span>
+            )}
+            {post.platforms.includes("youtube") && (
+              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 bg-red-100 text-red-700 border border-red-300 font-medium">
+                <Youtube className="w-3 h-3" /> YouTube
               </span>
             )}
             {post.postType && (
@@ -2687,7 +2786,7 @@ function PostDetailModal({
           )}
 
           {}
-          {(fbLink || igLink) && (
+          {(fbLink || igLink || liLink || ytLink) && (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                 Published Links
@@ -2729,6 +2828,19 @@ function PostDetailModal({
                     <ExternalLink className="w-3 h-3 ml-auto" />
                   </a>
                 )}
+                {ytLink && (
+                  <a
+                    href={ytLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded hover:bg-red-100 transition-colors"
+                  >
+                    <Youtube className="w-3.5 h-3.5" />
+                    View on YouTube
+                    <ExternalLink className="w-3 h-3 ml-auto" />
+                  </a>
+                )}
+                {(fbLink || igLink) && (
                 <a
                   href="https://business.facebook.com/latest/insights/posts/"
                   target="_blank"
@@ -2739,6 +2851,7 @@ function PostDetailModal({
                   View Analytics in Meta Business Suite
                   <ExternalLink className="w-3 h-3 ml-auto" />
                 </a>
+                )}
               </div>
             </div>
           )}

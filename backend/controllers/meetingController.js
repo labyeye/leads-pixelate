@@ -9,6 +9,7 @@ const google = require("../services/googleCalendarService");
 const svc = require("../services/meetingService");
 const wa = require("./whatsappController");
 const { tenantScope } = require("../utils/tenantScope");
+const { leadScope, seesOwnOnly } = require("../utils/leadAccess");
 const { signState, readState } = require("../utils/oauthState");
 
 const fail = (res, code, message) => {
@@ -128,10 +129,8 @@ async function findHost(req, res, hostId) {
 }
 
 async function findLead(req, res, leadId) {
-  const lead = mongoose.isValidObjectId(leadId) && (await Lead.findOne({ _id: leadId, deletedAt: null, ...tenantScope(req) }));
+  const lead = mongoose.isValidObjectId(leadId) && (await Lead.findOne({ _id: leadId, deletedAt: null, ...leadScope(req) }));
   if (!lead) fail(res, 404, "Lead not found");
-  if (req.user.role === "sales_executive" && String(lead.assignedTo) !== String(req.user._id))
-    fail(res, 403, "This lead is not assigned to you");
   return lead;
 }
 
@@ -164,7 +163,7 @@ const list = asyncHandler(async (req, res) => {
   if (!isNaN(new Date(req.query.from))) range.$gte = new Date(req.query.from);
   if (!isNaN(new Date(req.query.to))) range.$lte = new Date(req.query.to);
   if (Object.keys(range).length) q.start = range;
-  if (req.user.role === "sales_executive") q.$or = [{ host: req.user._id }, { createdBy: req.user._id }];
+  if (seesOwnOnly(req.user)) q.$or = [{ host: req.user._id }, { createdBy: req.user._id }];
   const data = await Meeting.find(q).sort({ start: 1 }).limit(1000).populate(POPULATE);
   res.json({ success: true, data });
 });
@@ -240,7 +239,7 @@ const book = asyncHandler(async (req, res) => {
 async function findMeeting(req, res) {
   const m = mongoose.isValidObjectId(req.params.id) && (await Meeting.findOne({ _id: req.params.id, ...tenantScope(req) }));
   if (!m) fail(res, 404, "Meeting not found");
-  if (req.user.role === "sales_executive" && ![m.host, m.createdBy].some((u) => String(u) === String(req.user._id)))
+  if (seesOwnOnly(req.user) && ![m.host, m.createdBy].some((u) => String(u) === String(req.user._id)))
     fail(res, 403, "This is not your meeting");
   return m;
 }

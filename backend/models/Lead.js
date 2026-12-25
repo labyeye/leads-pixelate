@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { phoneKey } = require("../utils/leadAccess");
 
 const leadSchema = new mongoose.Schema(
   {
@@ -157,6 +158,7 @@ const leadSchema = new mongoose.Schema(
     notes: [
       {
         text: { type: String },
+        clientId: String, // set by the mobile app, so a note sent again after going offline is saved once
         addedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
         addedAt: { type: Date, default: Date.now },
       },
@@ -178,8 +180,26 @@ const leadSchema = new mongoose.Schema(
     },
     deletedAt: { type: Date, default: null },
     deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    mergedInto: { type: mongoose.Schema.Types.ObjectId, ref: "Lead" },
+    phoneKey: { type: String, default: "" }, // last 10 digits of phone, kept by the hooks below
+    lastReplyAt: { type: Date }, // last WhatsApp message from this person
+    files: [
+      {
+        name: { type: String, required: true },
+        url: { type: String, required: true },
+        addedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        addedAt: { type: Date, default: Date.now },
+      },
+    ],
+    // What services/leadAlertService.js has already told people about this lead.
+    alerts: {
+      firstContactAt: { type: Date, default: null },
+      escalatedAt: { type: Date, default: null },
+      missedFor: { type: Date, default: null },
+    },
     statusHistory: [
       {
+        clientId: String, // same as in notes
         status: String,
         timestamp: { type: Date, default: Date.now },
         changedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
@@ -205,6 +225,12 @@ leadSchema.index({
   company: "text",
   email: "text",
   phone: "text",
+});
+leadSchema.index({ tenantId: 1, phoneKey: 1 });
+leadSchema.pre(["findOneAndUpdate", "updateOne"], function () {
+  const u = this.getUpdate() || {};
+  const phone = u.$set?.phone ?? u.phone;
+  if (phone !== undefined) this.set("phoneKey", phoneKey(phone));
 });
 leadSchema.index({ tenantId: 1, createdAt: -1 });
 leadSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
@@ -251,6 +277,7 @@ leadSchema.pre("aggregate", function () {
 // so the welcome message lives here once instead of in each of them.
 leadSchema.pre("save", function () {
   this.$locals.wasNew = this.isNew;
+  if (this.isNew || this.isModified("phone")) this.phoneKey = phoneKey(this.phone);
 });
 leadSchema.post("save", function (lead) {
   if (!lead.$locals.wasNew || !lead.tenantId) return;
@@ -288,4 +315,42 @@ leadSchema.post("save", function (doc) {
   });
 });
 
-module.exports = mongoose.model("Lead", leadSchema);
+const Lead = mongoose.model("Lead", leadSchema);
+
+// Leads saved before phoneKey existed get it once, at start-up (nothing else on them changes).
+Lead.fillPhoneKeys = () =>
+  Lead.collection.updateMany({ phoneKey: { $exists: false } }, [
+    {
+      $set: {
+        phoneKey: {
+          $let: {
+            vars: {
+              d: {
+                $reduce: {
+                  input: { $regexFindAll: { input: { $toString: { $ifNull: ["$phone", ""] } }, regex: "[0-9]" } },
+                  initialValue: "",
+                  in: { $concat: ["$$value", "$$this.match"] },
+                },
+              },
+            },
+            in: {
+              $let: {
+                vars: {
+                  k: { $cond: [{ $gt: [{ $strLenCP: "$$d" }, 10] }, { $substrCP: ["$$d", { $subtract: [{ $strLenCP: "$$d" }, 10] }, 10] }, "$$d"] },
+                },
+                in: {
+                  $cond: [
+                    { $or: [{ $lt: [{ $strLenCP: "$$k" }, 7] }, { $regexMatch: { input: "$$k", regex: "^(0+|1+|2+|3+|4+|5+|6+|7+|8+|9+)$" } }] },
+                    "",
+                    "$$k",
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  ]);
+
+module.exports = Lead;

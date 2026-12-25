@@ -29,7 +29,7 @@ const EXTENDABLE_CATEGORIES: Record<string, { insertBefore: string }> = {
   Quotation: { insertBefore: 'QUOTATION COMPLETED' },
 };
 
-export const categoryOrder = [
+const BASE_ORDER = [
   'New Lead',
   'Discussion/Requirement',
   'Quotation',
@@ -38,6 +38,8 @@ export const categoryOrder = [
   'Client',
   'Dropped',
 ];
+// Live binding: gains the tenant's own groups (after Quotation) and loses fully removed ones.
+export let categoryOrder: string[] = [...BASE_ORDER];
 
 export interface CustomLeadStatus {
   value: string;
@@ -45,6 +47,10 @@ export interface CustomLeadStatus {
   label: string;
   colorKey: string;
   order?: number;
+  role?: string;
+  requireRemarks?: boolean;
+  requireFollowUp?: boolean;
+  autoFollowUpDays?: number;
 }
 
 type StatusColor = { bg: string; text: string; border: string };
@@ -56,10 +62,12 @@ type StatusColor = { bg: string; text: string; border: string };
 export let categories: Record<string, string[]> = { ...BASE_CATEGORIES };
 export let ALL_STATUSES: string[] = Object.values(categories).flat();
 
-let customStatusMeta: Record<
-  string,
-  { label: string; colorKey: string; category: string }
-> = {};
+let customStatusMeta: Record<string, CustomLeadStatus> = {};
+let customCategoryNames: string[] = [];
+let hiddenStatusList: string[] = [];
+export function getCustomLeadCategories() {
+  return customCategoryNames;
+}
 let statusOverrides: Record<string, { label?: string; color?: string }> = {};
 
 // Tenant setting: ask for a HOT / WARM / COLD tag when a lead moves into Discussion.
@@ -118,36 +126,51 @@ export function getContactTagStyle(tag?: string | null) {
   return { bg, text: lum > 0.6 ? '#000' : '#fff' };
 }
 
+// Same rules as the web's computeCategories: custom stages, the tenant's own groups, removed default stages.
 export function setCustomLeadStatuses(
   list: CustomLeadStatus[] | null | undefined,
+  customCategories?: string[] | null,
+  hidden?: string[] | null,
 ) {
+  if (customCategories) customCategoryNames = customCategories;
+  if (hidden) hiddenStatusList = hidden;
   const items = Array.isArray(list) ? list : [];
   const meta: typeof customStatusMeta = {};
   const merged: Record<string, string[]> = {};
+  const stagesOf = (cat: string) =>
+    items
+      .filter(s => s.category === cat)
+      .sort((a, b) => (a.order || 0) - (b.order || 0))
+      .map(s => {
+        meta[s.value] = s;
+        return s.value;
+      });
 
   for (const [cat, base] of Object.entries(BASE_CATEGORIES)) {
+    const kept = base.filter(v => !hiddenStatusList.includes(v));
     const info = EXTENDABLE_CATEGORIES[cat];
-    if (!info) {
-      merged[cat] = [...base];
-      continue;
-    }
-    const extras = items
-      .filter(s => s.category === cat)
-      .sort((a, b) => (a.order || 0) - (b.order || 0));
-    for (const s of extras) {
-      meta[s.value] = { label: s.label, colorKey: s.colorKey, category: cat };
-    }
-    const extraValues = extras.map(s => s.value);
-    const idx = base.indexOf(info.insertBefore);
-    merged[cat] =
-      idx === -1
-        ? [...base, ...extraValues]
-        : [...base.slice(0, idx), ...extraValues, ...base.slice(idx)];
+    const extras = info ? stagesOf(cat) : [];
+    const idx = info ? kept.indexOf(info.insertBefore) : -1;
+    const all =
+      idx === -1 ? [...kept, ...extras] : [...kept.slice(0, idx), ...extras, ...kept.slice(idx)];
+    if (all.length) merged[cat] = all;
+    if (cat === 'Quotation') for (const name of customCategoryNames) merged[name] = stagesOf(name);
   }
 
   customStatusMeta = meta;
   categories = merged;
+  categoryOrder = Object.keys(merged);
   ALL_STATUSES = Object.values(merged).flat();
+}
+
+/** What the status form asks for on this stage (set per custom stage in Settings). */
+export function getStageRules(status: string) {
+  const c = customStatusMeta[status];
+  return {
+    remarks: c?.requireRemarks !== false,
+    followUp: c?.requireFollowUp !== false,
+    followUpDays: c?.autoFollowUpDays || 0,
+  };
 }
 
 export function setStatusOverrides(
@@ -168,7 +191,9 @@ export const getCategoryByStatus = (status: string): string => {
   for (const [cat, items] of Object.entries(categories)) {
     if (items.includes(status)) return cat;
   }
-  return 'New Lead';
+  // A lead still sitting in a removed stage stays under that stage's own group when it exists.
+  const base = Object.keys(BASE_CATEGORIES).find(cat => BASE_CATEGORIES[cat].includes(status));
+  return base && categories[base] ? base : Object.keys(categories)[0] || 'New Lead';
 };
 
 export const statusColors: Record<string, StatusColor> = {

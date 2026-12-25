@@ -101,7 +101,7 @@ export default function AddLeadScreen({ navigation }: any) {
     }));
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (allowDuplicate = false) => {
     if (!form.name.trim()) {
       Alert.alert('Validation', 'Name is required');
       return;
@@ -112,10 +112,15 @@ export default function AddLeadScreen({ navigation }: any) {
     }
     try {
       setSaving(true);
-      await leadsAPI.create(form);
+      await leadsAPI.create(allowDuplicate ? { ...form, allowDuplicate } : form);
       Alert.alert('Success', 'Lead created successfully!');
       onSuccess();
     } catch (err: any) {
+      if (err.status === 409)
+        return Alert.alert('Already a lead', err.message, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Add anyway', onPress: () => handleSubmit(true) },
+        ]);
       Alert.alert('Error', err.message || 'Failed to create lead');
     } finally {
       setSaving(false);
@@ -139,7 +144,7 @@ export default function AddLeadScreen({ navigation }: any) {
           saving ? (
             <ActivityIndicator size="small" color="#000" />
           ) : (
-              <TouchableOpacity onPress={handleSubmit} hitSlop={8} style={{ padding: 4 }}>
+              <TouchableOpacity onPress={() => handleSubmit()} hitSlop={8} style={{ padding: 4 }}>
               <Icon name="checkmark" size={26} color="#1FA85A" />
             </TouchableOpacity>
           )

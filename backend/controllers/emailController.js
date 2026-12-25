@@ -1,6 +1,6 @@
 const asyncHandler = require("express-async-handler");
 const { signState, readState } = require("../utils/oauthState");
-const { tenantScope, safeBody } = require("../utils/tenantScope");
+const { leadScope } = require("../utils/leadAccess");
 const User = require("../models/User");
 const Lead = require("../models/Lead");
 const Email = require("../models/Email");
@@ -101,7 +101,7 @@ const getGmailStatus = asyncHandler(async (req, res) => {
 });
 
 const getLeadThread = asyncHandler(async (req, res) => {
-  const lead = await Lead.findOne({ _id: req.params.leadId, ...tenantScope(req) });
+  const lead = await Lead.findOne({ _id: req.params.leadId, ...leadScope(req) });
   if (!lead) {
     res.status(404);
     throw new Error("Lead not found");
@@ -129,7 +129,7 @@ const sendLeadEmail = asyncHandler(async (req, res) => {
     throw new Error("Subject and message body are required");
   }
 
-  const lead = await Lead.findOne({ _id: req.params.leadId, ...tenantScope(req) });
+  const lead = await Lead.findOne({ _id: req.params.leadId, ...leadScope(req) });
   if (!lead) {
     res.status(404);
     throw new Error("Lead not found");

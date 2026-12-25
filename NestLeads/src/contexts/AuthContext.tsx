@@ -22,7 +22,11 @@ function loadStatusSettings() {
     .get()
     .then(res => {
       setStatusOverrides(res.data?.leadStatusLabels);
-      setCustomLeadStatuses(res.data?.customLeadStatuses);
+      setCustomLeadStatuses(
+        res.data?.customLeadStatuses,
+        res.data?.customLeadCategories || [],
+        res.data?.hiddenLeadStatuses || [],
+      );
       setContactTagsEnabled(res.data?.contactTagsEnabled);
       setContactTagColors(res.data?.contactTagColors);
       setLeadQuickPicks(res.data);
@@ -60,8 +64,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const token = await storage.getItem('token');
         if (token) {
-          const res = await authAPI.getMe();
-          setUser(res.data);
+          try {
+            const res = await authAPI.getMe();
+            setUser(res.data);
+          } catch (e: any) {
+            // No internet is not a sign-out: carry on with the saved account and leads.
+            const saved = e?.status === 0 && (await storage.getItem('user'));
+            if (!saved) throw e;
+            setUser(JSON.parse(saved));
+          }
           loadStatusSettings();
         }
       } catch {

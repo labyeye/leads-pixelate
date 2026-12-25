@@ -289,6 +289,7 @@ async function runJob(job) {
     );
     await finish(job, { status: "sent", sentAt: new Date(), waMessageId: id }, "sent");
   } catch (err) {
+    if (err.optedOut) return finish(job, { status: "cancelled", note: err.message });
     await finish(job, { status: "failed", note: String(err.message || err).slice(0, 300) }, "failed");
   }
 }

@@ -19,16 +19,20 @@ const {
   importFromIntegration,
   getLinkedInAuthUrl,
   linkedinCallback,
+  getYouTubeAuthUrl,
+  youtubeCallback,
   getStats,
   getAnalytics,
   getEngagement,
   getFollowers,
+  getGrowth,
   importInstagramPosts,
 } = require("../controllers/socialController");
 const { protect, authorize } = require("../middleware/auth");
 
 router.get("/auth/facebook/callback", facebookCallback);
 router.get("/auth/linkedin/callback", linkedinCallback);
+router.get("/auth/youtube/callback", youtubeCallback);
 
 router.use(protect);
 
@@ -36,6 +40,7 @@ router.get("/stats", getStats);
 router.get("/analytics", getAnalytics);
 router.get("/engagement", getEngagement);
 router.get("/followers", getFollowers);
+router.get("/growth", getGrowth);
 router.post(
   "/instagram/import",
   authorize("super_admin", "admin", "marketing_manager"),
@@ -69,5 +74,10 @@ router.get("/auth/facebook", getFacebookAuthUrl);
 router.post("/auth/facebook/pages", fetchFacebookPages);
 router.post("/accounts/import-from-integration", importFromIntegration);
 router.get("/auth/linkedin", getLinkedInAuthUrl);
+router.get(
+  "/auth/youtube",
+  authorize("super_admin", "admin", "marketing_manager"),
+  getYouTubeAuthUrl,
+);
 
 module.exports = router;

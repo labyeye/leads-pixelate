@@ -129,6 +129,34 @@ router.post(
     if (!leadData.company) leadData.company = "Not provided";
     if (!leadData.requirement) leadData.requirement = "Not provided";
 
+    // The same person is already an open lead: add this enquiry to it and tell whoever has it.
+    const { phoneKey } = require("../utils/leadAccess");
+    const key = phoneKey(leadData.phone);
+    if (key) {
+      const answers = Object.entries(leadData)
+        .filter(([k, v]) => v && !["source", "status", "tenantId"].includes(k))
+        .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`);
+      const open = await Lead.findOneAndUpdate(
+        { tenantId: tenant._id, phoneKey: key, deletedAt: null, status: { $nin: ["WON", "DROP"] } },
+        { $push: { notes: { text: `New website enquiry\n${answers.join("\n")}` } } },
+        { sort: { createdAt: -1 } },
+      );
+      if (open) {
+        require("../services/notifyService").notify([open.assignedTo], {
+          tenantId: tenant._id,
+          type: "new_lead",
+          title: `${open.name} enquired again`,
+          body: String(leadData.requirement).slice(0, 140),
+          data: { screen: "LeadDetail", id: String(open._id) },
+        });
+        return res.status(201).json({
+          success: true,
+          message: "Your enquiry has been submitted successfully.",
+          data: { id: open._id },
+        });
+      }
+    }
+
     // 7. Assign: block round robin across this key's chosen people, else the first available team member.
     let assigneeId = null;
     if (matchedKey?.assigneeIds?.length) {

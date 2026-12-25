@@ -5,6 +5,7 @@ const asyncHandler = require("express-async-handler");
 const { protect } = require("../middleware/auth");
 const CallLog = require("../models/CallLog");
 const Lead = require("../models/Lead");
+const { leadScope } = require("../utils/leadAccess");
 const User = require("../models/User");
 const twilio = require("../services/twilioService");
 const log = require("../utils/logger").scope("ManualCall");
@@ -31,7 +32,7 @@ router.post(
     }
     const lead = await Lead.findOne({
       _id: leadId,
-      ...(req.user.tenantId ? { tenantId: req.user.tenantId } : {}),
+      ...leadScope(req),
     });
     if (!lead) {
       res.status(404);

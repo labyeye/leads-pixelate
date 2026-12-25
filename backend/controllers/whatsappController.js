@@ -5,6 +5,8 @@ const crypto = require("crypto");
 const WhatsappTemplate = require("../models/WhatsappTemplate");
 const WhatsappCampaign = require("../models/WhatsappCampaign");
 const Lead = require("../models/Lead");
+const optOut = require("../services/optOutService");
+const { leadScope, phoneKey } = require("../utils/leadAccess");
 const WhatsappMessage = require("../models/WhatsappMessage");
 const Tenant = require("../models/Tenant");
 const Document = require("../models/Document");
@@ -411,6 +413,7 @@ exports.notify = async function notify(tenantId, event, rawPhone, vars = []) {
     const def = AUTOMATIONS[event];
     const phone = formatPhone(rawPhone);
     if (!def || !phone || !tenantId) return;
+    if (await optOut.isOptedOut(tenantId, phone)) return;
 
     const tenant = await Tenant.findById(tenantId);
     const wa = tenant?.integrations?.whatsapp;
@@ -482,6 +485,7 @@ exports.sendFunnelMessage = async function sendFunnelMessage(tenantId, step, lea
   if (!wa?.isConnected || !wa.accessToken) throw new Error("WhatsApp is not connected");
   const phone = formatPhone(lead.phone);
   if (!phone) throw new Error("Lead has no valid phone number");
+  if (lead._id) await optOut.assertAllowed(tenantId, phone); // leads only; team reports always go out
   const template = await WhatsappTemplate.findOne({ _id: step.templateId, tenantId, status: "APPROVED" });
   if (!template) throw new Error("Template is missing or not approved");
   const numbers = wa.phoneNumbers || [];
@@ -1342,6 +1346,14 @@ exports.createCampaign = asyncHandler(async (req, res) => {
         failedCount++;
         continue;
       }
+      if (await optOut.isOptedOut(wa.tenantId, phone)) {
+        if (msg) {
+          msg.status = "FAILED";
+          msg.failedReason = optOut.REASON;
+        }
+        failedCount++;
+        continue;
+      }
       try {
         const components = buildTemplateComponents(
           template,
@@ -1466,6 +1478,7 @@ exports.resendCampaign = asyncHandler(async (req, res) => {
         if (!lead) throw new Error("Lead no longer exists");
         const phone = formatPhone(lead.phone);
         if (!phone) throw new Error("Invalid phone number");
+        await optOut.assertAllowed(wa.tenantId, phone);
         const apiRes = await sendWaMessage(
           phoneNumberId,
           wa.accessToken,
@@ -1564,7 +1577,7 @@ exports.sendMessage = asyncHandler(async (req, res) => {
   }
 
   const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
-  const lead = await Lead.findOne({ _id: leadId, ...tenantFilter });
+  const lead = await Lead.findOne({ _id: leadId, ...leadScope(req) });
   if (!lead) {
     res.status(404);
     throw new Error("Lead not found");
@@ -1975,6 +1988,9 @@ exports.handleWebhook = asyncHandler(async (req, res) => {
           )
             .then(async (r) => {
               if (!r?.upsertedCount) return; // a repeat delivery of the same message
+              await optOut.handleIncoming(tenant._id, fromPhone, messageText);
+              const key = phoneKey(fromPhone);
+              if (key) await Lead.updateMany({ tenantId: tenant._id, phoneKey: key }, { $set: { lastReplyAt: new Date() } }, { timestamps: false });
               const tail = String(fromPhone).slice(-10);
               let lead = await Lead.findOne({
                 tenantId: tenant._id,
@@ -2382,6 +2398,7 @@ exports.sendMeetingMessage = async (tenantId, name, values, lead, replyKey) => {
   if (!wa?.isConnected || !wa.accessToken) throw new Error("WhatsApp is not connected");
   const phone = formatPhone(lead.phone);
   if (!phone) throw new Error("Lead has no valid phone number");
+  await optOut.assertAllowed(tenantId, phone);
   const template = await WhatsappTemplate.findOne({ tenantId, metaTemplateName: name, status: "APPROVED" });
   if (!template) throw new Error(`Template "${name}" is not approved yet`);
   const phoneNumberId = wa.phoneNumbers?.[0]?.phoneNumberId;

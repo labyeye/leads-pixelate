@@ -1,3 +1,4 @@
+import { LeadAlertsTab } from "@/components/settings/LeadAlertsTab";
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
@@ -827,7 +828,10 @@ export default function SettingsPage() {
     });
   };
 
-  const addCustomStatus = (category: string) => {
+  const addCustomStatus = (
+    category: string,
+    preset: Partial<CustomLeadStatus> = {},
+  ) => {
     setSettings((prev: any) => {
       const existing: CustomLeadStatus[] = prev.customLeadStatuses || [];
       const tempValue = `NEW_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -843,6 +847,7 @@ export default function SettingsPage() {
           requireRemarks: true,
           requireFollowUp: true,
           autoFollowUpDays: 0,
+          ...preset,
         },
       ];
       setCustomLeadStatuses(
@@ -1306,6 +1311,12 @@ export default function SettingsPage() {
       icon: Tag,
       adminOnly: true,
       ownerOnly: true,
+    },
+    {
+      id: "lead-alerts",
+      label: "Lead Alerts",
+      icon: Tag,
+      adminOnly: true,
     },
     {
       id: "ai-calling",
@@ -1796,6 +1807,12 @@ export default function SettingsPage() {
             )}
 
             {}
+            {activeTab === "lead-alerts" && (
+              <LeadAlertsTab
+                value={settings?.leadAlerts}
+                onChange={(v) => setSettings((p: any) => ({ ...p, leadAlerts: v }))}
+              />
+            )}
             {activeTab === "quotation-approval" && (
               <QuotationApprovalTab
                 value={settings?.quotationApproval}
@@ -2346,13 +2363,34 @@ export default function SettingsPage() {
                           {(canAdd || isGroup) && (
                             <div className="flex items-center justify-between px-3 py-2">
                               {canAdd ? (
-                                <button
-                                  type="button"
-                                  onClick={() => addCustomStatus(cat)}
-                                  className="flex items-center gap-1.5 text-xs font-medium text-[#024BAB] hover:underline"
-                                >
-                                  <Plus className="w-3.5 h-3.5" /> Add stage
-                                </button>
+                                <div className="flex flex-wrap gap-4">
+                                  <button
+                                    type="button"
+                                    onClick={() => addCustomStatus(cat)}
+                                    className="flex items-center gap-1.5 text-xs font-medium text-[#024BAB] hover:underline"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" /> Add stage
+                                  </button>
+                                  {!(settings?.customLeadStatuses || []).some(
+                                    (x: CustomLeadStatus) =>
+                                      x.category === cat && /not\s*pick/i.test(x.label),
+                                  ) && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        addCustomStatus(cat, {
+                                          label: "Not Picked",
+                                          colorKey: "red",
+                                          requireRemarks: false,
+                                          autoFollowUpDays: 1,
+                                        })
+                                      }
+                                      className="flex items-center gap-1.5 text-xs font-medium text-[#024BAB] hover:underline"
+                                    >
+                                      <Plus className="w-3.5 h-3.5" /> Add "Not Picked" (call again next day)
+                                    </button>
+                                  )}
+                                </div>
                               ) : (
                                 <span />
                               )}

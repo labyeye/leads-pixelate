@@ -4,6 +4,7 @@ const { safeEqual } = require("../utils/safeEqual");
 const { safeBody } = require("../utils/tenantScope");
 const AICallSettings = require("../models/AICallSettings");
 const CallLog = require("../models/CallLog");
+const { leadScope, seesOwnOnly } = require("../utils/leadAccess");
 const Lead = require("../models/Lead");
 const {
   triggerElevenLabsOutboundCall,
@@ -143,7 +144,7 @@ const callLead = asyncHandler(async (req, res) => {
   const { leadId } = req.params;
   const tenantId = req.user.tenantId;
 
-  const lead = await Lead.findOne({ _id: leadId, tenantId });
+  const lead = await Lead.findOne({ _id: leadId, tenantId, ...leadScope(req) });
   if (!lead) {
     return res.status(404).json({ success: false, message: "Lead not found" });
   }
@@ -180,6 +181,9 @@ const callLead = asyncHandler(async (req, res) => {
 const getLeadCallLogs = asyncHandler(async (req, res) => {
   const { leadId } = req.params;
   const tenantId = req.user.tenantId;
+
+  if (seesOwnOnly(req.user) && !(await Lead.exists({ _id: leadId, ...leadScope(req) })))
+    return res.status(404).json({ success: false, message: "Lead not found" });
 
   const logs = await CallLog.find({ leadId, tenantId })
     .populate("initiatedBy", "name email")

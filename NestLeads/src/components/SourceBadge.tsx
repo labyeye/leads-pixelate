@@ -14,6 +14,8 @@ type SourceCfg = { bg: string; border: string; logo?: any; iconName?: string };
 const SOURCE_CONFIG: Record<string, SourceCfg> = {
   Facebook: { bg: '#1877F2', border: '#0d65d9', logo: fbLogo },
   Instagram: { bg: '#E1306C', border: '#E1306C', logo: igLogo },
+  YouTube: { bg: '#DC2626', border: '#b91c1c', iconName: 'play' },
+  LinkedIn: { bg: '#0A66C2', border: '#084d92', iconName: 'briefcase-outline' },
   Meta: { bg: '#0668E1', border: '#0557c2', logo: metaLogo },
   'Google Ads': { bg: '#4285F4', border: '#3367d6', iconName: 'logo-google' },
   IndiaMART: { bg: '#FBFBFB', border: '#ea7d22', logo: imLogo },

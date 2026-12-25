@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
+import { navigateToLead } from '../navigation/navigationRef';
 import ScreenHeader from '../components/ScreenHeader';
 
 import WhatsAppLogo from '../components/WhatsAppLogo';
@@ -78,10 +80,11 @@ export default function ScheduleScreen({ navigation }: any) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [tagFilter, setTagFilter] = useState<'ALL' | 'HOT' | 'WARM' | 'COLD'>('ALL');
 
-  useEffect(() => {
+  // Reload every time the tab opens, so a lead just converted, dropped or rescheduled is right.
+  useFocusEffect(useCallback(() => {
     (async () => {
       try {
-        const res = await leadsAPI.getAll();
+        const res = await leadsAPI.getAllPages();
         setAllLeads(res.data || []);
       } catch (e: any) {
         Alert.alert('Error', e.message);
@@ -89,7 +92,7 @@ export default function ScheduleScreen({ navigation }: any) {
         setLoading(false);
       }
     })();
-  }, []);
+  }, []));
 
   const { field, plural, icon, accent } = MODES[mode];
   const leads = useMemo(
@@ -97,7 +100,7 @@ export default function ScheduleScreen({ navigation }: any) {
       allLeads.filter(
         l =>
           !!l[field] &&
-          l.status !== 'DROP' &&
+          !['WON', 'DROP'].includes(l.status) &&
           (tagFilter === 'ALL' || l.contactTag === tagFilter),
       ),
     [allLeads, field, tagFilter],
@@ -139,7 +142,7 @@ export default function ScheduleScreen({ navigation }: any) {
       leads
         .filter(l => {
           const k = toLocalKey(l[field]);
-          return !!k && k < todayStr && !['WON', 'DROP'].includes(l.status);
+          return !!k && k < todayStr;
         })
         .sort((a, b) => new Date(a[field]).getTime() - new Date(b[field]).getTime()),
     [leads, field, todayStr],
@@ -149,11 +152,7 @@ export default function ScheduleScreen({ navigation }: any) {
     .filter(d => d.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`))
     .reduce((a, d) => a + dayMap[d].length, 0);
 
-  const goToLead = (leadId: string) =>
-    navigation.navigate('LeadsStack', {
-      screen: 'LeadDetail',
-      params: { leadId },
-    });
+  const goToLead = navigateToLead;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>

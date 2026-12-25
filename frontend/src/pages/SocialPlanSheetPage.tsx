@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { YouTubeFields, youtubeOptions } from "@/components/social/YouTubeFields";
 import { MediaUpload } from "@/components/social/MediaUpload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,7 +94,7 @@ const STATUS: Record<PlanStatus, { label: string; cls: string }> = {
   },
 };
 
-const PLATFORMS = ["instagram", "facebook", "linkedin"] as const;
+const PLATFORMS = ["instagram", "facebook", "linkedin", "youtube"] as const;
 const TYPES = ["image", "carousel", "reel"] as const;
 const dayKey = (iso: string) => iso.slice(0, 10);
 const ymd = (d: Date) => format(d, "yyyy-MM-dd");
@@ -735,20 +736,24 @@ function ScheduleDialog({
   const [media, setMedia] = useState<string[]>([]);
   const [video, setVideo] = useState<string[]>([]);
   const [cover, setCover] = useState<string[]>([]);
+  const [yt, setYt] = useState(youtubeOptions());
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     socialAPI
       .getAccounts()
       .then((r) => {
-        const active: Account[] = r.data.filter((a: Account) => a.isActive);
+        const active: Account[] = r.data.filter(
+          // YouTube only takes videos.
+          (a: Account) => a.isActive && (a.platform !== "youtube" || plan.postType === "reel"),
+        );
         setAccounts(active);
         setAccountIds(
           active.filter((a) => plan.platforms.includes(a.platform)).map((a) => a._id),
         );
       })
       .catch(() => toast({ title: "Couldn't load accounts", variant: "destructive" }));
-  }, [plan.platforms, toast]);
+  }, [plan.platforms, plan.postType, toast]);
 
   const type = plan.postType;
   const mediaOk =
@@ -770,6 +775,7 @@ function ScheduleDialog({
         mediaUrls: media,
         videoUrl: video[0] || "",
         coverImageUrl: cover[0] || "",
+        ...yt,
         scheduledAt: new Date(`${date}T${time}:00`).toISOString(),
       });
       toast({ title: "Post scheduled" });
@@ -849,6 +855,9 @@ function ScheduleDialog({
             <Label>Hashtags</Label>
             <Input value={hashtags} onChange={(e) => setHashtags(e.target.value)} placeholder="#offer #diwali" />
           </div>
+          {accounts.some((a) => a.platform === "youtube" && accountIds.includes(a._id)) && (
+            <YouTubeFields value={yt} onChange={setYt} />
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Publish date</Label>

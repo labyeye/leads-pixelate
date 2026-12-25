@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
+import YouTubeFields, { youtubeOptions } from '../components/YouTubeFields';
 import ScreenHeader from '../components/ScreenHeader';
 import ImageZoomModal from '../components/ImageZoomModal';
 import { socialAPI } from '../services/api';
@@ -30,6 +31,7 @@ import LeadsBarChart from '../components/LeadsBarChart';
 import DateTimeField from '../components/DateTimeField';
 import MediaUploadField from '../components/MediaUploadField';
 import FollowersChart from '../components/FollowersChart';
+import SocialGrowth from '../components/SocialGrowth';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -157,6 +159,9 @@ function EditPostModal({
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [accounts, setAccounts] = useState<any[]>([]);
+  const [accountIds, setAccountIds] = useState<string[]>([]);
+  const [yt, setYt] = useState(youtubeOptions());
 
   useEffect(() => {
     if (visible && post) {
@@ -169,6 +174,12 @@ function EditPostModal({
       setVideoUrl(post.videoUrl || '');
       setCoverUrl(post.coverImageUrl || '');
       setMediaUrls(post.mediaUrls || []);
+      setAccountIds(post.accountIds || []);
+      setYt(youtubeOptions(post));
+      socialAPI
+        .getAccounts()
+        .then(r => setAccounts((r.data || []).filter((a: any) => a.isActive)))
+        .catch(() => {});
     }
   }, [visible, post]);
 
@@ -177,6 +188,7 @@ function EditPostModal({
   const sc = STATUS_CONFIG[post.status] || STATUS_CONFIG.DRAFT;
   const busy = saving || deleting;
   const igPost = !!post.platforms?.includes('instagram');
+  const toYouTube = accounts.some(a => a.platform === 'youtube' && accountIds.includes(a._id));
 
   const save = async () => {
     if (!caption.trim()) {
@@ -193,6 +205,16 @@ function EditPostModal({
       hashtags: tags,
       scheduledAt: scheduledAt.toISOString(),
     };
+    // Posts from before account selection have none; leave those as they are unless one is picked.
+    const picked = accounts.filter(a => accountIds.includes(a._id));
+    if (accounts.length && (picked.length || post.accountIds?.length)) {
+      if (!picked.length) {
+        Alert.alert('Select an account', 'Choose at least one account to post to');
+        return;
+      }
+      payload.accountIds = picked.map(a => a._id);
+      payload.platforms = [...new Set(picked.map(a => a.platform))];
+    }
     if (type === 'image') {
       if (!imageUrl) {
         Alert.alert('Image required', 'Upload an image for this post');
@@ -214,6 +236,7 @@ function EditPostModal({
       }
       payload.videoUrl = videoUrl;
       payload.coverImageUrl = coverUrl;
+      if (toYouTube) Object.assign(payload, yt);
     }
     if (post.status === 'SCHEDULED' && scheduledAt <= new Date()) {
       Alert.alert('Pick a future time', 'A scheduled post needs a date and time in the future');
@@ -334,6 +357,30 @@ function EditPostModal({
               </View>
             )}
           </View>
+
+          {accounts.length > 0 && (
+            <View style={styles.editCard}>
+              <View style={styles.editCardHead}>
+                <Icon name="share-social-outline" size={15} color="#000" />
+                <Text style={styles.editCardTitle}>POST TO</Text>
+              </View>
+              {accounts.filter(a => a.platform !== 'youtube' || type === 'reel').map(a => {
+                const on = accountIds.includes(a._id);
+                return (
+                  <TouchableOpacity
+                    key={a._id}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}
+                    onPress={() => setAccountIds(p => (on ? p.filter(x => x !== a._id) : [...p, a._id]))}
+                  >
+                    <Icon name={on ? 'checkmark-circle' : 'stop'} size={18} color={on ? '#024BAB' : '#94a3b8'} />
+                    <Text style={{ flex: 1, fontSize: 13, color: '#000' }}>{a.accountName}</Text>
+                    <Text style={{ fontSize: 12, color: '#64748b' }}>{a.platform}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+              {toYouTube && <YouTubeFields value={yt} onChange={setYt} />}
+            </View>
+          )}
 
           {/* Caption */}
           <View style={styles.editCard}>
@@ -486,6 +533,9 @@ function PostDetailModal({
   const igLink = post.instagramPostId
     ? `https://www.instagram.com/p/${post.instagramPostId}/`
     : null;
+  const ytLink = post.youtubePostId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(post.youtubePostId)}`
+    : null;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -592,6 +642,14 @@ function PostDetailModal({
                   numberOfLines={1}
                 >
                   Instagram
+                </Text>
+              </View>
+            )}
+            {post.platforms?.includes('youtube') && (
+              <View style={[styles.fullBadge, { backgroundColor: '#fee2e2' }]}>
+                <SourceLogo source="YouTube" size={20} />
+                <Text style={[styles.fullBadgeText, { color: '#b91c1c' }]} numberOfLines={1}>
+                  YouTube
                 </Text>
               </View>
             )}
@@ -716,7 +774,7 @@ function PostDetailModal({
           ) : null}
 
           {/* Published links */}
-          {(fbLink || igLink) && (
+          {(fbLink || igLink || ytLink) && (
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>PUBLISHED LINKS</Text>
               {fbLink && (
@@ -749,6 +807,17 @@ function PostDetailModal({
                   <Icon name="open-outline" size={14} color="#7c3aed" />
                 </TouchableOpacity>
               )}
+              {ytLink && (
+                <TouchableOpacity
+                  style={[styles.linkBtn, { backgroundColor: '#fef2f2', borderColor: '#fca5a5' }]}
+                  onPress={() => Linking.openURL(ytLink)}
+                >
+                  <SourceLogo source="YouTube" size={22} />
+                  <Text style={[styles.linkBtnText, { color: '#b91c1c' }]}>View on YouTube</Text>
+                  <Icon name="open-outline" size={14} color="#b91c1c" />
+                </TouchableOpacity>
+              )}
+              {(fbLink || igLink) && (
               <TouchableOpacity
                 style={[
                   styles.linkBtn,
@@ -766,6 +835,7 @@ function PostDetailModal({
                 </Text>
                 <Icon name="open-outline" size={14} color="#64748b" />
               </TouchableOpacity>
+              )}
             </View>
           )}
 
@@ -880,6 +950,9 @@ export default function SocialPlannerScreen({ navigation }: any) {
   const [followerDays, setFollowerDays] = useState<30 | 90 | 180>(30);
   const [followers, setFollowers] = useState<any>(null);
   const [followersLoading, setFollowersLoading] = useState(true);
+  // Bumped whenever accounts, posts or live numbers change, to reload the growth section.
+  const [growthKey, setGrowthKey] = useState(0);
+  const bumpGrowth = () => setGrowthKey(k => k + 1);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -902,7 +975,8 @@ export default function SocialPlannerScreen({ navigation }: any) {
       socialAPI
         .getEngagement()
         .then(r => setEngagement(r.data))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(bumpGrowth);
     } catch (e: any) {
       Alert.alert('Error', e.message || 'Failed to load');
     } finally {
@@ -922,7 +996,11 @@ export default function SocialPlannerScreen({ navigation }: any) {
       .getFollowers(followerDays)
       .then(r => live && setFollowers(r.data))
       .catch(() => live && setFollowers(null))
-      .finally(() => live && setFollowersLoading(false));
+      .finally(() => {
+        if (!live) return;
+        setFollowersLoading(false);
+        bumpGrowth();
+      });
     return () => {
       live = false;
     };
@@ -1031,6 +1109,19 @@ export default function SocialPlannerScreen({ navigation }: any) {
     setAccountsOpen(true);
     loadAccounts();
   };
+  // Google's sign-in opens in the browser; the channel shows here once this list is opened again.
+  const connectYouTube = async () => {
+    try {
+      setAccBusy(true);
+      const r = await socialAPI.getYouTubeAuthUrl();
+      setAccountsOpen(false);
+      await Linking.openURL(r.data.authUrl);
+    } catch (e: any) {
+      Alert.alert("Couldn't connect YouTube", e.message);
+    } finally {
+      setAccBusy(false);
+    }
+  };
   const importAccounts = async () => {
     try {
       setAccBusy(true);
@@ -1041,6 +1132,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
     } finally {
       setAccBusy(false);
       loadAccounts();
+      bumpGrowth();
     }
   };
   const disconnectAccount = (a: any) =>
@@ -1053,6 +1145,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
           try {
             await socialAPI.disconnectAccount(a._id);
             loadAccounts();
+            bumpGrowth();
           } catch (e: any) {
             Alert.alert('Failed', e.message);
           }
@@ -1190,6 +1283,9 @@ export default function SocialPlannerScreen({ navigation }: any) {
               {p.platforms?.includes('instagram') && (
                 <SourceLogo source="Instagram" size={14 + 6} />
               )}
+              {p.platforms?.includes('youtube') && (
+                <SourceLogo source="YouTube" size={14 + 6} />
+              )}
             </View>
 
             <Text style={styles.caption} numberOfLines={2}>
@@ -1233,6 +1329,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
                   Posted {p.postedAt ? timeAgo(p.postedAt) : ''}
                   {p.facebookPostId ? '  FB ✓' : ''}
                   {p.instagramPostId ? '  IG ✓' : ''}
+                  {p.youtubePostId ? '  YT ✓' : ''}
                 </Text>
               </View>
             )}
@@ -1424,6 +1521,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
           </Text>
         )}
       </View>
+      <SocialGrowth refreshKey={growthKey} onManage={openAccounts} />
       <View style={styles.panel}>
         <Text style={styles.subLabel}>POSTS CREATED · LAST 7 DAYS</Text>
         <LeadsBarChart data={perDay} width={SCREEN_WIDTH - 24 - 28 - 4} />
@@ -1459,6 +1557,9 @@ export default function SocialPlannerScreen({ navigation }: any) {
                 )}
                 {p.platforms?.includes('instagram') && (
                   <SourceLogo source="Instagram" size={14 + 6} />
+                )}
+                {p.platforms?.includes('youtube') && (
+                  <SourceLogo source="YouTube" size={14 + 6} />
                 )}
               </View>
               <Text
@@ -1507,7 +1608,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
           <View style={{ backgroundColor: '#fff', borderTopWidth: 2, borderColor: '#000', padding: 16, paddingBottom: insets.bottom + 16, maxHeight: '80%' }}>
             <Text style={{ fontSize: 17, fontWeight: '600', color: '#000' }}>Social accounts</Text>
             <Text style={{ fontSize: 12, color: '#64748b', marginBottom: 10 }}>
-              Pages and Instagram accounts posts can go to. They come from Facebook under Integrations.
+              Accounts posts can go to. Facebook and Instagram come from Integrations; connect YouTube here.
             </Text>
             <ScrollView style={{ maxHeight: 320 }}>
               {accounts.length === 0 ? (
@@ -1515,7 +1616,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
               ) : (
                 accounts.map(a => (
                   <View key={a._id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' }}>
-                    <SourceLogo source={a.platform === 'instagram' ? 'Instagram' : 'Facebook'} size={22} />
+                    <SourceLogo source={({ instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' } as Record<string, string>)[a.platform] || 'Facebook'} size={22} />
                     <Text style={{ flex: 1, color: '#000', fontWeight: '500' }} numberOfLines={1}>{a.accountName}</Text>
                     {isAdmin && (
                       <TouchableOpacity onPress={() => disconnectAccount(a)} hitSlop={8}>
@@ -1533,6 +1634,15 @@ export default function SocialPlannerScreen({ navigation }: any) {
                 disabled={accBusy}
               >
                 {accBusy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600' }}>Fetch from Integrations</Text>}
+              </TouchableOpacity>
+            )}
+            {isAdmin && (
+              <TouchableOpacity
+                style={{ borderWidth: 2, borderColor: '#000', paddingVertical: 11, alignItems: 'center', marginTop: 8, opacity: accBusy ? 0.6 : 1 }}
+                onPress={connectYouTube}
+                disabled={accBusy}
+              >
+                <Text style={{ fontWeight: '600', color: '#dc2626' }}>Connect YouTube</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity style={{ borderWidth: 2, borderColor: '#000', paddingVertical: 11, alignItems: 'center', marginTop: 8 }} onPress={() => setAccountsOpen(false)}>

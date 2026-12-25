@@ -1,5 +1,6 @@
 const asyncHandler = require("express-async-handler");
 const mongoose = require("mongoose");
+const { leadScope } = require("../utils/leadAccess");
 const Lead = require("../models/Lead");
 const User = require("../models/User");
 const CallLog = require("../models/CallLog");
@@ -94,6 +95,7 @@ const getDashboardStats = asyncHandler(async (req, res) => {
 
     Lead.find({
       ...tf,
+      ...leadScope(req),
       followUpDate: { $gte: todayStart, $lte: todayEnd },
       status: { $nin: closedStatuses },
     })
@@ -259,7 +261,7 @@ const getDashboardStats = asyncHandler(async (req, res) => {
     value,
   }));
 
-  const recentLeads = await Lead.find({ ...tf })
+  const recentLeads = await Lead.find({ ...tf, ...leadScope(req) })
     .sort({ createdAt: -1 })
     .limit(10)
     .select("name company phone status source createdAt assignedTo")

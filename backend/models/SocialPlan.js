@@ -13,7 +13,7 @@ const socialPlanSchema = new mongoose.Schema(
     storyIdea: { type: String, default: "", trim: true },
     platforms: {
       type: [String],
-      enum: ["facebook", "instagram", "linkedin"],
+      enum: ["facebook", "instagram", "linkedin", "youtube"],
       default: [],
     },
     postType: {

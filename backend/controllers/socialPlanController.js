@@ -1,6 +1,7 @@
 const asyncHandler = require("express-async-handler");
 const SocialPlan = require("../models/SocialPlan");
 const SocialPost = require("../models/SocialPost");
+const { postEvent, planEvent } = require("../services/postNotifyService");
 const SocialAccount = require("../models/SocialAccount");
 
 const tenantOf = (req) => (req.user.tenantId ? { tenantId: req.user.tenantId } : {});
@@ -132,6 +133,7 @@ exports.submitPlan = asyncHandler(async (req, res) => {
   plan.status = "PENDING_APPROVAL";
   plan.rejectionReason = "";
   await plan.save();
+  planEvent(plan, "submitted", req.user._id);
   await send(res, plan);
 });
 
@@ -146,6 +148,7 @@ exports.approvePlan = asyncHandler(async (req, res) => {
   plan.approvedAt = new Date();
   plan.approvalNote = req.body.note || "";
   await plan.save();
+  planEvent(plan, "approved", req.user._id);
   await send(res, plan);
 });
 
@@ -160,6 +163,7 @@ exports.rejectPlan = asyncHandler(async (req, res) => {
   plan.rejectedAt = new Date();
   plan.rejectionReason = req.body.reason || "";
   await plan.save();
+  planEvent(plan, "rejected", req.user._id);
   await send(res, plan);
 });
 
@@ -180,6 +184,9 @@ exports.schedulePlan = asyncHandler(async (req, res) => {
     videoUrl,
     coverImageUrl,
     scheduledAt,
+    youtubeTitle,
+    youtubePrivacy,
+    youtubeMadeForKids,
   } = req.body;
 
   const when = new Date(scheduledAt);
@@ -206,6 +213,10 @@ exports.schedulePlan = asyncHandler(async (req, res) => {
   }
 
   const type = postType || plan.postType;
+  if (type !== "reel" && accounts.some((a) => a.platform === "youtube")) {
+    res.status(400);
+    throw new Error("YouTube only accepts videos. Remove the YouTube channel or plan this as a reel");
+  }
   if (type === "carousel" && (!mediaUrls || mediaUrls.length < 2)) {
     res.status(400);
     throw new Error("Carousel posts need at least 2 media files");
@@ -229,6 +240,9 @@ exports.schedulePlan = asyncHandler(async (req, res) => {
     mediaUrls: type === "carousel" ? mediaUrls : [],
     videoUrl: type === "reel" ? videoUrl : "",
     coverImageUrl: type === "reel" ? coverImageUrl || "" : "",
+    youtubeTitle: youtubeTitle || "",
+    youtubePrivacy: youtubePrivacy || "public",
+    youtubeMadeForKids: !!youtubeMadeForKids,
     scheduledAt: when,
     scheduledBy: plan.assignedTo || req.user._id,
     status: "SCHEDULED",
@@ -248,5 +262,6 @@ exports.schedulePlan = asyncHandler(async (req, res) => {
   plan.plannedDate = when;
   plan.plannedTime = `${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
   await plan.save();
+  postEvent(post, "scheduled", req.user._id);
   await send(res, plan);
 });

@@ -33,6 +33,7 @@ import {
   getStatusLabel,
   contactTagsEnabled,
   categories,
+  getCustomLeadStatusMeta,
 } from "./statusConstants";
 import { leadsAPI, productsAPI } from "@/services/api";
 import {
@@ -103,10 +104,14 @@ export function StatusUpdateModal({
     !isSameStatus &&
     contactTagsEnabled();
 
+  // Rules set for a custom stage in Settings.
+  const stage = pendingStatus ? getCustomLeadStatusMeta()[pendingStatus] : undefined;
+  const remarksMissing = stage?.requireRemarks !== false && !remarksInput.trim();
   const showFollowupPicker =
     pendingStatus !== "WON" &&
     pendingStatus !== "DROP" &&
-    pendingStatus !== "VISIT SCHEDULED";
+    pendingStatus !== "VISIT SCHEDULED" &&
+    stage?.requireFollowUp !== false;
 
   useEffect(() => {
     if (open && lead) {
@@ -121,6 +126,14 @@ export function StatusUpdateModal({
           ? format(new Date(lead.followUpDate), "HH:mm")
           : "12:00",
       );
+      const days = pendingStatusProp
+        ? getCustomLeadStatusMeta()[pendingStatusProp]?.autoFollowUpDays
+        : 0;
+      if (days) {
+        const next = new Date();
+        next.setDate(next.getDate() + days);
+        setSelectedDate(next);
+      }
       setVisitScheduledDate(
         lead.visitScheduledDate
           ? new Date(lead.visitScheduledDate)
@@ -157,7 +170,7 @@ export function StatusUpdateModal({
       }
       fetchProducts();
     }
-  }, [open, lead, selectedTag, editEntry]);
+  }, [open, lead, selectedTag, editEntry, pendingStatusProp]);
 
   const fetchProducts = async () => {
     try {
@@ -210,7 +223,7 @@ export function StatusUpdateModal({
   const handleUpdate = async () => {
     if (!lead || !pendingStatus) return;
 
-    if (!remarksInput.trim()) {
+    if (remarksMissing) {
       toast({
         title: "Remarks Required",
         description: "Please add remarks for this status change",
@@ -529,11 +542,14 @@ export function StatusUpdateModal({
               htmlFor="remarks"
               className="text-xs text-muted-foreground uppercase tracking-wider"
             >
-              Remarks <span className="text-destructive font-medium">*</span>
+              Remarks{" "}
+              {stage?.requireRemarks !== false && (
+                <span className="text-destructive font-medium">*</span>
+              )}
             </Label>
             <Textarea
               id="remarks"
-              placeholder="Add a remark for this status change (required)..."
+              placeholder="Add a remark for this status change..."
               className="min-h-[120px] resize-none"
               value={remarksInput}
               onChange={(e) => setRemarksInput(e.target.value)}
@@ -745,7 +761,7 @@ export function StatusUpdateModal({
             onClick={handleUpdate}
             disabled={
               loading ||
-              !remarksInput.trim() ||
+              remarksMissing ||
               (pendingStatus === "DROP" && !lostReasonInput) ||
               (showFollowupPicker && !selectedDate) ||
               (pendingStatus === "VISIT SCHEDULED" && !visitScheduledDate) ||

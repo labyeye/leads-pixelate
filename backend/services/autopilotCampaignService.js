@@ -41,7 +41,7 @@ async function ensureDefaultCampaign(tenant) {
   const accountIds = raw.accountIds?.length
     ? raw.accountIds
     : (
-        await SocialAccount.find({ tenantId: tenant._id, isActive: true })
+        await SocialAccount.find({ tenantId: tenant._id, isActive: true, platform: { $in: svc.PLATFORMS } })
           .select("_id")
           .lean()
       ).map((x) => String(x._id));

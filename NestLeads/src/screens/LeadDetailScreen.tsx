@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
+  AppState,
   View,
   Text,
   ScrollView,
@@ -13,7 +14,9 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
 import ScreenHeader from '../components/ScreenHeader';
@@ -32,6 +35,7 @@ import SourceBadge from '../components/SourceBadge';
 import EmailModal from '../components/EmailModal';
 import StatusFlow from '../components/StatusFlow';
 import LeadMeetings from '../components/LeadMeetings';
+import LeadExtras from '../components/LeadExtras';
 
 const TAG_COLORS: Record<string, { bg: string; text: string }> = {
   HOT: { bg: '#ef4444', text: '#fff' },
@@ -86,6 +90,21 @@ const fmtDateTime = (d?: string) =>
 
 export default function LeadDetailScreen({ navigation, route }: any) {
   const leadId = route?.params?.leadId;
+  const from = route?.params?.from;
+  // popTo returns to the list that is already open, so its tab, filters and scroll survive.
+  const goBack = useCallback(() => {
+    navigation.popTo('LeadsList');
+    if (from) navigation.getParent()?.navigate(from);
+  }, [navigation, from]);
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goBack();
+        return true;
+      });
+      return () => sub.remove();
+    }, [goBack]),
+  );
   const insets = useSafeAreaInsets();
   const [lead, setLead] = useState<any>(null);
   const [waLead, setWaLead] = useState<any>(null);
@@ -150,7 +169,7 @@ export default function LeadDetailScreen({ navigation, route }: any) {
         onPress: async () => {
           try {
             await leadsAPI.delete(leadId);
-            navigation.navigate('LeadsList');
+            goBack();
           } catch (err: any) {
             Alert.alert('Delete failed', err.message);
           }
@@ -175,9 +194,34 @@ export default function LeadDetailScreen({ navigation, route }: any) {
     }
   };
 
+  // After a call from the phone's own dialler, ask how it went when the person comes back to the app.
+  const calling = useRef(false);
   const handleCall = () => {
-    if (lead?.phone) Linking.openURL(`tel:${lead.phone}`);
+    if (!lead?.phone) return;
+    calling.current = true;
+    Linking.openURL(`tel:${lead.phone}`).catch(() => {
+      calling.current = false;
+    });
   };
+  useEffect(() => {
+    let left = false;
+    const sub = AppState.addEventListener('change', st => {
+      if (st === 'background') left = calling.current;
+      if (st !== 'active' || !left) return;
+      left = false;
+      calling.current = false;
+      const log = async (outcome: 'picked' | 'not_picked') => {
+        setStatusModalOpen(true);
+        await leadsAPI.logCall(leadId, outcome).catch(e => Alert.alert('Call was not logged', e.message));
+      };
+      Alert.alert('How did the call go?', 'It is added to this lead, then you can update the status.', [
+        { text: "Didn't call", style: 'cancel' },
+        { text: 'Not picked', onPress: () => log('not_picked') },
+        { text: 'Picked up', onPress: () => log('picked') },
+      ]);
+    });
+    return () => sub.remove();
+  }, [leadId]);
   // Twilio rings the agent's own phone first, then bridges to the lead (same as web).
   const placeCall = (kind: 'manual' | 'ai') => {
     const ai = kind === 'ai';
@@ -232,7 +276,7 @@ export default function LeadDetailScreen({ navigation, route }: any) {
         <StatusBar barStyle="dark-content" backgroundColor="#fff" />
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={() => navigation.navigate('LeadsList')}
+            onPress={goBack}
             style={styles.backBtn}
           >
             <Icon name="arrow-back" size={18} color="#000" />
@@ -269,7 +313,7 @@ export default function LeadDetailScreen({ navigation, route }: any) {
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
 
       {/* Header */}
-      <ScreenHeader icon="person-outline" title={lead.name} onBack={() => navigation.navigate('LeadsList')} right={
+      <ScreenHeader icon="person-outline" title={lead.name} onBack={goBack} right={
           <>
         {perm.update && (
           <TouchableOpacity
@@ -405,6 +449,7 @@ export default function LeadDetailScreen({ navigation, route }: any) {
             </TouchableOpacity>
           </View>
           <LeadMeetings lead={lead} />
+          <LeadExtras lead={lead} canMerge={!!perm.delete} onRefresh={fetchLead} />
         </View>
 
         {/* All details in one compact two-column grid */}
@@ -565,10 +610,10 @@ export default function LeadDetailScreen({ navigation, route }: any) {
                 <View key={i} style={styles.noteItem}>
                   <View style={styles.noteItemHeader}>
                     <Text style={styles.noteAuthor}>
-                      {n.createdBy?.name || 'System'}
+                      {n.addedBy?.name || 'System'}
                     </Text>
                     <Text style={styles.noteDate}>
-                      {new Date(n.createdAt).toLocaleDateString('en-IN', {
+                      {new Date(n.addedAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
                         hour: '2-digit',

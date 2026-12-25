@@ -37,8 +37,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Youtube } from "lucide-react";
 import { LinkedInIcon } from "@/components/icons/LinkedInIcon";
 import { cn } from "@/lib/utils";
+import { MonthlyGrowth } from "./MonthlyGrowth";
 
 const BLUE = "#024BAB";
 const ORANGE = "#FA731C";
@@ -228,6 +230,7 @@ const PLATFORM_META: Record<
   instagram: { label: "Instagram", color: PURPLE, icon: Instagram },
   facebook: { label: "Facebook", color: BLUE, icon: Facebook },
   linkedin: { label: "LinkedIn", color: "#0A66C2", icon: LinkedInIcon },
+  youtube: { label: "YouTube", color: "#DC2626", icon: Youtube },
 };
 
 const ChartTip = ({ active, payload, label }: any) =>
@@ -666,6 +669,9 @@ export function SocialAnalyticsDashboard({
           note={`${num(totals?.published)} published posts`}
         />
       </div>
+
+      {/* Reloads once live engagement and today's follower counts are saved. */}
+      <MonthlyGrowth refreshKey={`${!!engagement}-${!!followers}-${importing}`} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Reveal i={5} className="lg:col-span-1">

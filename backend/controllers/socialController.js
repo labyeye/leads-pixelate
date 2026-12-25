@@ -2,7 +2,11 @@ const asyncHandler = require("express-async-handler");
 const SocialPost = require("../models/SocialPost");
 const SocialAccount = require("../models/SocialAccount");
 const { getFollowerSeries } = require("../services/followerService");
+const { getMonthlyGrowth } = require("../services/socialGrowthService");
 const Tenant = require("../models/Tenant");
+const { postEvent } = require("../services/postNotifyService");
+const youtube = require("../services/youtubeService");
+const { signState, readState } = require("../utils/oauthState");
 const log = require("../utils/logger").scope("Social");
 
 function getSocialConfig() {
@@ -287,9 +291,11 @@ async function executePublish(post) {
   if (post.facebookPostId) alreadyPostedPlatforms.add("facebook");
   if (post.instagramPostId) alreadyPostedPlatforms.add("instagram");
   if (post.linkedinPostId) alreadyPostedPlatforms.add("linkedin");
+  if (post.youtubePostId) alreadyPostedPlatforms.add("youtube");
 
   post.status = "POSTING";
   await post.save();
+  postEvent(post, "posting");
 
   const errors = [];
   const results = [];
@@ -335,6 +341,11 @@ async function executePublish(post) {
           fullCaption,
           post,
         );
+      } else if (account.platform === "youtube") {
+        // Big videos take a while: touching updatedAt keeps the stuck-post sweep away.
+        postId = await youtube.publish(account, post, () =>
+          SocialPost.updateOne({ _id: post._id }, { $set: { status: "POSTING" } }),
+        );
       } else {
         postId = await postToLinkedIn(
           account.accountId,
@@ -351,7 +362,7 @@ async function executePublish(post) {
       post[`${account.platform}PostId`] = postId || post[`${account.platform}PostId`];
       await post.save().catch(() => {});
       // Best effort: a failed story never fails the post itself.
-      if (post.storyImageUrl && account.platform !== "linkedin") {
+      if (post.storyImageUrl && ["facebook", "instagram"].includes(account.platform)) {
         await postStory(account, post.storyImageUrl).catch((err) =>
           log.warn("Story publish failed", {
             postId: String(post._id),
@@ -377,6 +388,10 @@ async function executePublish(post) {
     results.find((r) => r.platform === "linkedin")?.postId ||
     post.linkedinPostId ||
     "";
+  post.youtubePostId =
+    results.find((r) => r.platform === "youtube")?.postId ||
+    post.youtubePostId ||
+    "";
   const anySuccess = results.length > 0 || alreadyPostedPlatforms.size > 0;
   post.postedAt = anySuccess ? new Date() : null;
   post.failureReason = errors.join("; ");
@@ -387,15 +402,7 @@ async function executePublish(post) {
       : "POSTED";
 
   await post.save();
-  if (post.status !== "POSTED" && post.createdBy) {
-    require("../services/notifyService").notify([post.createdBy], {
-      tenantId: post.tenantId || null,
-      type: "post_failed",
-      title: post.status === "FAILED" ? "A post could not be published" : "A post went out only partly",
-      body: String(post.failureReason || post.caption || "").slice(0, 140),
-      data: { screen: "SocialPlanner", id: String(post._id) },
-    });
-  }
+  postEvent(post, { POSTED: "posted", PARTIALLY_POSTED: "partial", FAILED: "failed" }[post.status]);
   return post;
 }
 
@@ -433,7 +440,10 @@ exports.getPost = asyncHandler(async (req, res) => {
   res.json({ success: true, data: post });
 });
 
-function validatePostMedia({ postType, imageUrl, mediaUrls, videoUrl }) {
+function validatePostMedia({ postType, imageUrl, mediaUrls, videoUrl, platforms }) {
+  if (platforms?.includes("youtube") && postType !== "reel") {
+    throw new Error("YouTube only accepts videos. Choose the video type or remove the YouTube channel");
+  }
   if (postType === "carousel" && (!mediaUrls || mediaUrls.length < 2)) {
     throw new Error("Carousel posts need at least 2 media URLs");
   }
@@ -458,6 +468,9 @@ exports.createPost = asyncHandler(async (req, res) => {
     coverImageUrl,
     scheduledAt,
     scheduledBy,
+    youtubeTitle,
+    youtubePrivacy,
+    youtubeMadeForKids,
   } = req.body;
 
   if (!caption || !platforms?.length || !scheduledAt) {
@@ -474,6 +487,7 @@ exports.createPost = asyncHandler(async (req, res) => {
     imageUrl,
     mediaUrls,
     videoUrl,
+    platforms,
   });
 
   const post = await SocialPost.create({
@@ -486,6 +500,9 @@ exports.createPost = asyncHandler(async (req, res) => {
     mediaUrls: mediaUrls || [],
     videoUrl: videoUrl || "",
     coverImageUrl: coverImageUrl || "",
+    youtubeTitle: youtubeTitle || "",
+    youtubePrivacy: youtubePrivacy || "public",
+    youtubeMadeForKids: !!youtubeMadeForKids,
     scheduledAt: new Date(scheduledAt),
     scheduledBy: scheduledBy || req.user._id,
     status: "DRAFT",
@@ -493,6 +510,7 @@ exports.createPost = asyncHandler(async (req, res) => {
     tenantId: req.user.tenantId || null,
   });
 
+  postEvent(post, "draft", req.user._id);
   await post.populate("createdBy scheduledBy", "name");
   res.status(201).json({ success: true, data: post });
 });
@@ -535,6 +553,9 @@ exports.updatePost = asyncHandler(async (req, res) => {
     "coverImageUrl",
     "scheduledAt",
     "scheduledBy",
+    "youtubeTitle",
+    "youtubePrivacy",
+    "youtubeMadeForKids",
   ];
   for (const key of allowed) {
     if (req.body[key] !== undefined) post[key] = req.body[key];
@@ -545,6 +566,7 @@ exports.updatePost = asyncHandler(async (req, res) => {
     imageUrl: post.imageUrl,
     mediaUrls: post.mediaUrls,
     videoUrl: post.videoUrl,
+    platforms: post.platforms,
   });
 
   if (post.status === "SCHEDULED" && !(post.scheduledAt > new Date())) {
@@ -552,6 +574,7 @@ exports.updatePost = asyncHandler(async (req, res) => {
     throw new Error("Pick a date and time in the future");
   }
 
+  const moved = post.status === "SCHEDULED" && post.isModified("scheduledAt");
   // Save only if the scheduler has not picked the post up since it was read.
   post.$where = { status: post.status };
   if (["REJECTED", "FAILED", "PARTIALLY_POSTED"].includes(post.status))
@@ -565,6 +588,7 @@ exports.updatePost = asyncHandler(async (req, res) => {
     throw new Error("This post just changed or started publishing. Refresh and try again");
   }
   post.$where = undefined;
+  if (moved) postEvent(post, "rescheduled", req.user._id);
 
   // Keep the content plan this post came from on the same date.
   const at = post.scheduledAt;
@@ -621,6 +645,7 @@ exports.submitPost = asyncHandler(async (req, res) => {
 
   post.status = "PENDING_APPROVAL";
   await post.save();
+  postEvent(post, "submitted", req.user._id);
   await post.populate("createdBy", "name");
   res.json({ success: true, data: post });
 });
@@ -658,11 +683,13 @@ exports.approvePost = asyncHandler(async (req, res) => {
   if (new Date(post.scheduledAt) > new Date()) {
     post.status = "SCHEDULED";
     await post.save();
+    postEvent(post, "scheduled", req.user._id);
     await post.populate("createdBy approvedBy", "name");
     return res.json({ success: true, data: post });
   }
 
   await post.save();
+  postEvent(post, "approved", req.user._id);
 
   executePublish(post).catch((err) =>
     log.error("Post publish failed", {
@@ -695,6 +722,7 @@ exports.rejectPost = asyncHandler(async (req, res) => {
   post.rejectedAt = new Date();
   post.rejectionReason = req.body.reason || "No reason provided";
   await post.save();
+  postEvent(post, "rejected", req.user._id);
   await post.populate("createdBy rejectedBy", "name");
   res.json({ success: true, data: post });
 });
@@ -727,8 +755,9 @@ exports.publishPost = asyncHandler(async (req, res) => {
 
 // A post must never stay in POSTING: settle it from whatever got published.
 async function failStuckPost(post, reason) {
-  const anyId = post.facebookPostId || post.instagramPostId || post.linkedinPostId;
-  await SocialPost.updateOne(
+  const anyId =
+    post.facebookPostId || post.instagramPostId || post.linkedinPostId || post.youtubePostId;
+  const settled = await SocialPost.findOneAndUpdate(
     { _id: post._id },
     {
       $set: {
@@ -737,7 +766,9 @@ async function failStuckPost(post, reason) {
         failureReason: anyId ? "" : `Publishing was interrupted: ${reason}`,
       },
     },
+    { new: true },
   );
+  if (settled) postEvent(settled, anyId ? "posted" : "failed");
   log.error("Post left in POSTING was settled", {
     postId: String(post._id),
     reason,
@@ -980,6 +1011,35 @@ exports.linkedinCallback = asyncHandler(async (req, res) => {
   }
 
   res.redirect(`${frontendUrl}?tab=accounts&connected=${savedCount}`);
+});
+
+exports.getYouTubeAuthUrl = asyncHandler(async (req, res) => {
+  if (!youtube.configured()) {
+    res.status(400);
+    throw new Error("YouTube is not set up on the server yet");
+  }
+  res.json({
+    success: true,
+    data: { authUrl: youtube.authUrl(signState(`youtube:${req.user._id}`)) },
+  });
+});
+
+exports.youtubeCallback = asyncHandler(async (req, res) => {
+  const base = (process.env.CLIENT_URL || "http://localhost:3000").split(",")[0];
+  const back = (query) => res.redirect(`${base}/social-planner?tab=accounts&${query}`);
+  try {
+    if (req.query.error)
+      throw new Error(req.query.error === "access_denied" ? "YouTube access was not allowed" : String(req.query.error));
+    const [kind, userId] = readState(req.query.state).split(":");
+    if (kind !== "youtube") throw new Error("Invalid state");
+    const user = await require("../models/User").findById(userId).select("tenantId");
+    if (!user) throw new Error("User not found");
+    const saved = await youtube.connect(String(req.query.code || ""), user);
+    back(`connected=${saved}`);
+  } catch (err) {
+    log.warn("YouTube connect failed", { message: err.message });
+    back(`error=${encodeURIComponent(err.message)}`);
+  }
 });
 
 exports.getFacebookAuthUrl = asyncHandler(async (req, res) => {
@@ -1360,7 +1420,7 @@ exports.getAnalytics = asyncHandler(async (req, res) => {
         .limit(20)
         .populate("createdBy", "name")
         .select(
-          "caption platforms facebookPostId instagramPostId postedAt postType imageUrl status permalink source engagement",
+          "caption platforms facebookPostId instagramPostId youtubePostId postedAt postType imageUrl status permalink source engagement",
         ),
     ]);
 
@@ -1453,7 +1513,7 @@ exports.getEngagement = asyncHandler(async (req, res) => {
   const accounts = await SocialAccount.find({
     ...tenantFilter,
     isActive: true,
-    platform: { $in: ["facebook", "instagram"] },
+    platform: { $in: ["facebook", "instagram", "youtube"] },
   });
   const accountFor = (post, platform) => {
     const ids = (post.accountIds || []).map(String);
@@ -1487,6 +1547,10 @@ exports.getEngagement = asyncHandler(async (req, res) => {
       if (post.instagramPostId) {
         const acc = accountFor(post, "instagram");
         if (acc) jobs.push(fetchInstagramEngagement(post.instagramPostId, acc.accessToken).then(add));
+      }
+      if (post.youtubePostId) {
+        const acc = accountFor(post, "youtube");
+        if (acc) jobs.push(youtube.engagement(post.youtubePostId, acc).then(add));
       }
       const results = await Promise.allSettled(jobs);
       // Keep the last good numbers if every call failed (expired token, deleted post…).
@@ -1573,7 +1637,7 @@ exports.getEngagement = asyncHandler(async (req, res) => {
   // Per platform: followers now and a month ago, plus what its posts earned.
   const FollowerSnapshot = require("../models/FollowerSnapshot");
   const platforms = {};
-  for (const platform of ["instagram", "facebook", "linkedin"]) {
+  for (const platform of ["instagram", "facebook", "linkedin", "youtube"]) {
     platforms[platform] = { platform, followers: 0, followersBefore: null, posts: 0, engagement: 0, reach: 0 };
   }
   for (const p of posts) {
@@ -1787,6 +1851,13 @@ exports.getFollowers = asyncHandler(async (req, res) => {
   const days = { 30: 30, 90: 90, 180: 180 }[req.query.days] || 30;
   const data = await getFollowerSeries(tenantFilter, days);
   res.json({ success: true, data });
+});
+
+// Month by month: all accounts together, and each connected account on its own.
+exports.getGrowth = asyncHandler(async (req, res) => {
+  const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
+  const months = req.query.months === "12" ? 12 : 6;
+  res.json({ success: true, data: await getMonthlyGrowth(tenantFilter, months) });
 });
 
 exports.getStats = asyncHandler(async (req, res) => {

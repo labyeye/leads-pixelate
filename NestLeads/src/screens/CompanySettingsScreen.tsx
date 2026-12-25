@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
+import LeadAlertsCard from '../components/LeadAlertsCard';
 import Icon from '../components/Icon';
 import { settingsAPI, usersAPI, whatsappAPI } from '../services/api';
 import { mappingFor } from '../components/SendQuotationModal';
@@ -148,6 +149,7 @@ export default function CompanySettingsScreen({ navigation }: any) {
         .filter(Boolean);
       body.remarkPresets = (form.remarkPresets || []).map((x: string) => x.trim()).filter(Boolean);
       body.logoUrl = form.logoUrl || '';
+      if (form.leadAlerts) body.leadAlerts = form.leadAlerts;
       if (form.quotationApproval) body.quotationApproval = qa;
       await settingsAPI.update(body);
       setContactTagsEnabled(body.contactTagsEnabled);
@@ -404,6 +406,11 @@ export default function CompanySettingsScreen({ navigation }: any) {
                   </View>
                 );
               })}
+            </View>
+
+            <View style={s.card}>
+              <Text style={s.cardTitle}>Lead alerts</Text>
+              <LeadAlertsCard value={form.leadAlerts} editable={canEdit} onChange={v => set('leadAlerts', v)} />
             </View>
 
             <View style={s.card}>

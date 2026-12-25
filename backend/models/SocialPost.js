@@ -18,7 +18,7 @@ const socialPostSchema = new mongoose.Schema(
     },
     platforms: {
       type: [String],
-      enum: ["facebook", "instagram", "linkedin"],
+      enum: ["facebook", "instagram", "linkedin", "youtube"],
       required: true,
     },
 
@@ -84,6 +84,11 @@ const socialPostSchema = new mongoose.Schema(
     facebookPostId: { type: String, default: "" },
     instagramPostId: { type: String, default: "" },
     linkedinPostId: { type: String, default: "" },
+    youtubePostId: { type: String, default: "" },
+    // YouTube only. An empty title falls back to the caption's first line.
+    youtubeTitle: { type: String, default: "", trim: true, maxlength: 100 },
+    youtubePrivacy: { type: String, enum: ["public", "unlisted", "private"], default: "public" },
+    youtubeMadeForKids: { type: Boolean, default: false },
     postedAt: { type: Date, default: null },
     // Live numbers pulled from Meta; refreshed lazily by GET /social/engagement.
     engagement: {

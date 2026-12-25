@@ -17,8 +17,11 @@ import Icon from './Icon';
 import DateTimeField from './DateTimeField';
 import { leadsAPI, productsAPI } from '../services/api';
 import {
+  ALL_STATUSES,
   categories,
   getCategoryByStatus,
+  getCustomLeadStatusMeta,
+  getStageRules,
   getStatusColor,
   getStatusLabel,
   contactTagsEnabled,
@@ -135,7 +138,20 @@ export function getStatusActions(lead: any): Action[] {
     out.push({ label: 'Convert to Client (Won)', status: 'WON', icon: 'checkmark-circle-outline', tone: 'success' });
     out.push({ label: 'Drop Lead', status: 'DROP', icon: 'ban', tone: 'danger' });
   }
-  return out;
+  // The company's own stages in this group (e.g. "Not Picked") are one tap away too, just above Drop.
+  const own = Object.values(getCustomLeadStatusMeta())
+    .filter(c => c.category === cat)
+    .sort((a, b) => (a.order || 0) - (b.order || 0))
+    .map(c => ({
+      label: c.value === st ? `${c.label} (again)` : c.label,
+      status: c.value,
+      icon: 'pricetag-outline',
+      tone: 'warn' as Tone,
+    }));
+  const drop = out.findIndex(a => a.status === 'DROP');
+  out.splice(drop === -1 ? out.length : drop, 0, ...own);
+  // Stages removed in Settings can't be chosen.
+  return out.filter(a => a.status === st || ALL_STATUSES.includes(a.status));
 }
 
 type Step = 'actions' | 'tag' | 'form';
@@ -194,7 +210,9 @@ export default function StatusFlow({
   const sameStatus = !isEdit && lead?.status === pending;
   const showTag =
     TAG_STATUSES.includes(pending) && !sameStatus && contactTagsEnabled();
-  const showFollowUp = !['WON', 'DROP', 'VISIT SCHEDULED'].includes(pending);
+  const rules = getStageRules(pending);
+  const remarksMissing = rules.remarks && !remarks.trim();
+  const showFollowUp = !['WON', 'DROP', 'VISIT SCHEDULED'].includes(pending) && rules.followUp;
 
   const prepareForm = (status: string, presetTag?: string) => {
     setPending(status);
@@ -202,7 +220,10 @@ export default function StatusFlow({
     setRemarks(lead?.remarks || '');
     setBudget(lead?.budget || '');
     setProducts(lead?.interestedProducts || []);
-    setFollowUp(lead?.followUpDate ? new Date(lead.followUpDate) : new Date());
+    const { followUpDays } = getStageRules(status);
+    const next = lead?.followUpDate && !followUpDays ? new Date(lead.followUpDate) : new Date();
+    next.setDate(next.getDate() + followUpDays);
+    setFollowUp(next);
     setVisitAt(
       lead?.visitScheduledDate ? new Date(lead.visitScheduledDate) : new Date(),
     );
@@ -256,7 +277,7 @@ export default function StatusFlow({
   };
 
   const submit = async () => {
-    if (!remarks.trim()) {
+    if (remarksMissing) {
       Alert.alert('Remarks Required', 'Please add remarks for this status change');
       return;
     }
@@ -311,7 +332,8 @@ export default function StatusFlow({
           data.lostReason = lostReason;
           data.competitor = competitor.trim();
         }
-        await leadsAPI.update(id, data);
+        const r = await leadsAPI.updateStatus(id, data);
+        if (r.queued) Alert.alert('Saved on this phone', 'It will be sent when you have internet again.');
       }
       onDone();
       onClose();
@@ -509,12 +531,12 @@ export default function StatusFlow({
                   maxLength={15}
                 />
 
-                <FieldLabel style={s.label}>REMARKS *</FieldLabel>
+                <FieldLabel style={s.label}>{rules.remarks ? 'REMARKS *' : 'REMARKS'}</FieldLabel>
                 <TextInput
                   style={[s.input, s.textarea]}
                   value={remarks}
                   onChangeText={setRemarks}
-                  placeholder="Add a remark for this status change (required)..."
+                  placeholder={`Add a remark for this status change${rules.remarks ? ' (required)' : ''}...`}
                   placeholderTextColor="#94a3b8"
                   multiline
                   maxLength={500}
@@ -602,9 +624,9 @@ export default function StatusFlow({
                   <Text style={s.cancelText}>{isEdit ? 'Cancel' : 'Back'}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[s.confirm, (saving || !remarks.trim() || (pending === 'DROP' && !lostReason)) && { opacity: 0.5 }]}
+                  style={[s.confirm, (saving || remarksMissing || (pending === 'DROP' && !lostReason)) && { opacity: 0.5 }]}
                   onPress={submit}
-                  disabled={saving || !remarks.trim() || (pending === 'DROP' && !lostReason)}
+                  disabled={saving || remarksMissing || (pending === 'DROP' && !lostReason)}
                 >
                   {saving ? (
                     <ActivityIndicator size="small" color="#fff" />

@@ -68,7 +68,9 @@ export function AppHeader({ title, onMenuOpen }: AppHeaderProps) {
     if (screen === "Leads") return "/leads";
     if (screen === "Quotations") return "/quotations";
     if (screen === "WhatsAppInbox") return "/whatsapp/inbox";
-    if (screen === "SocialPlanner") return "/social-planner";
+    if (screen === "SocialPlanner") return "/social-planner/posts";
+    if (screen === "SocialPlan") return "/social-planner/planner";
+    if (screen === "Meetings") return "/meetings";
     return null;
   };
   const openNotif = (n: AppNotification) => {

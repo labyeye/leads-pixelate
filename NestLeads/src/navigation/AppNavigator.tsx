@@ -133,7 +133,7 @@ initUsageTracker(TRACK_BASE);
 
 export type LeadsStackParamList = {
   LeadsList: undefined;
-  LeadDetail: { leadId: string };
+  LeadDetail: { leadId: string; from?: string };
   AddLead: undefined;
   Filters: { filters: any; onApply: (f: any) => void };
 };
@@ -213,7 +213,12 @@ function LeadsNavigator() {
   return (
     <LeadsStack.Navigator screenOptions={{ headerShown: false }}>
       <LeadsStack.Screen name="LeadsList" component={LeadsListScreenAnim} />
-      <LeadsStack.Screen name="LeadDetail" component={LeadDetailScreenAnim} />
+      <LeadsStack.Screen
+        name="LeadDetail"
+        component={LeadDetailScreenAnim}
+        // Opened from another tab: swiping back would land on the list instead of that tab.
+        options={({ route }) => ({ gestureEnabled: !route.params?.from })}
+      />
       <LeadsStack.Screen name="AddLead" component={AddLeadScreenAnim} />
       <LeadsStack.Screen name="Filters" component={FiltersScreenAnim} />
     </LeadsStack.Navigator>
@@ -409,9 +414,10 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             });
             if (event.defaultPrevented) return;
             if (route.name === 'LeadsStack') {
-              // Leads tab always lands on the Leads List
+              // Leads tab always lands on the Leads List; pop keeps the list's own tab and filters
               (navigation as any).navigate('LeadsStack', {
                 screen: 'LeadsList',
+                pop: true,
               });
             } else if (!focused) {
               navigation.navigate(route.name as never);

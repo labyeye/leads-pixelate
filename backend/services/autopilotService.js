@@ -1805,7 +1805,7 @@ async function runForCampaign(tenantDoc, campaignDoc, { manual = false } = {}) {
       created++;
       ctx.alreadyScheduled.push(d.scheduledAt.toISOString());
     }
-    return { created, planned: items.length };
+    return { created, planned: items.length, scheduled: status === "SCHEDULED" };
   };
 
   try {
@@ -1816,6 +1816,7 @@ async function runForCampaign(tenantDoc, campaignDoc, { manual = false } = {}) {
     let created = 0;
     let planned = 0;
     let done = 0;
+    let scheduled = false;
     let batchError;
     while (done < count) {
       const n = Math.min(
@@ -1832,6 +1833,7 @@ async function runForCampaign(tenantDoc, campaignDoc, { manual = false } = {}) {
           break; // nothing new left to schedule
         }
         created += r.created;
+        scheduled = r.scheduled;
         planned += r.planned;
         if (!r.created) throw new Error("Every draft was rejected in review");
       } catch (err) {
@@ -1853,6 +1855,7 @@ async function runForCampaign(tenantDoc, campaignDoc, { manual = false } = {}) {
       { $set: { lastError: batchError ? clean(batchError.message, 300) : "" } },
     );
     await setProgress(campaignDoc._id, "done");
+    require("./postNotifyService").autopilotMade(tenant, campaignDoc, created, scheduled);
     log.info("Autopilot run done", {
       tenantId: String(tenant._id),
       planned,
@@ -2164,6 +2167,7 @@ async function runAutopilotCron() {
 
 module.exports = {
   ai,
+  PLATFORMS,
   claudeJson,
   clean,
   brandDir,

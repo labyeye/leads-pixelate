@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineChart } from 'react-native-gifted-charts';
 import ScreenHeader from '../components/ScreenHeader';
 import { dashboardAPI } from '../services/api';
+import { navigateToLead } from '../navigation/navigationRef';
 import { SlideIn, CountUp, AnimatedValue } from '../components/motion';
 
 const W = Dimensions.get('window').width;
@@ -269,7 +270,7 @@ export default function InsightsScreen({ navigation, embedded = false }: any) {
               <TouchableOpacity
                 key={l._id}
                 style={s.listRow}
-                onPress={() => navigation.navigate('LeadsStack', { screen: 'LeadDetail', params: { leadId: l._id } })}
+                onPress={() => navigateToLead(l._id)}
               >
                 <Text style={[s.cell, { flex: 1, fontWeight: '600' }]} numberOfLines={1}>{l.name}</Text>
                 <Text style={[s.muted, { maxWidth: 110 }]} numberOfLines={1}>{l.owner}</Text>

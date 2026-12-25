@@ -55,6 +55,7 @@ import { usePermission } from "@/hooks/usePermission";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 import { SourceBadge } from "./SourceBadge";
+import { LeadExtras } from "./LeadExtras";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import {
@@ -273,6 +274,7 @@ export function LeadDetailPanel({
         </div>
 
         <LeadMeetings lead={lead} />
+        <LeadExtras lead={lead} onRefresh={onRefresh} />
 
         <div className="space-y-3 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">

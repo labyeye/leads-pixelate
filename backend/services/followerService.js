@@ -18,6 +18,7 @@ async function graph(path, token) {
 }
 
 async function currentFollowers(account) {
+  if (account.platform === "youtube") return require("./youtubeService").subscribers(account);
   if (account.platform === "facebook") {
     const d = await graph(
       `${account.accountId}?fields=followers_count,fan_count`,
@@ -95,7 +96,7 @@ async function snapshotAll(filter = {}) {
   const accounts = await SocialAccount.find({
     ...filter,
     isActive: true,
-    platform: { $in: ["facebook", "instagram"] },
+    platform: { $in: ["facebook", "instagram", "youtube"] },
   });
   await Promise.allSettled(accounts.map(snapshotAccount));
 }

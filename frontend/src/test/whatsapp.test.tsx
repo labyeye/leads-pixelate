@@ -14,7 +14,7 @@ vi.mock("@/services/api", () => ({
     getStatus: vi.fn(),
     createCampaign: vi.fn(),
   },
-  leadsAPI: { getAll: vi.fn() },
+  leadsAPI: { getAllPages: vi.fn() },
 }));
 
 let role = "admin";
@@ -172,7 +172,7 @@ describe("WhatsApp campaign wizard", () => {
         },
       ],
     });
-    vi.mocked(leadsAPI.getAll).mockResolvedValue({
+    vi.mocked(leadsAPI.getAllPages).mockResolvedValue({
       success: true,
       data: [
         {

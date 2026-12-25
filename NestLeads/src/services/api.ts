@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import storage from '../utils/storage';
 import { announceRefund, isRefundMessage } from '../utils/refundNotice';
+import { canCache, clearCopies, enqueue, flushQueue, newClientId, readCopy, saveCopy, setOffline } from './offline';
 
 const DEV_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
 export const API_BASE = __DEV__
@@ -42,6 +43,7 @@ export async function setToken(token: string): Promise<void> {
 export async function removeToken(): Promise<void> {
   await storage.removeItem('token');
   await storage.removeItem('user');
+  await clearCopies();
 }
 
 async function request<T>(
@@ -68,6 +70,7 @@ async function request<T>(
     } catch {}
   }
 
+  const readable = (options.method || 'GET') === 'GET' && canCache(endpoint);
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${endpoint}`, {
@@ -78,13 +81,19 @@ async function request<T>(
       credentials: 'omit',
     });
   } catch {
+    setOffline(true);
+    // No internet: the last copy saved on this phone, when there is one.
+    const copy = readable ? await readCopy(endpoint) : null;
+    if (copy) return copy;
     throw new ApiError(NETWORK_MSG, 0);
   }
+  setOffline(false);
 
   let data: any = {};
   try {
     const text = await response.text();
     if (text) data = JSON.parse(text);
+    if (readable && response.ok && text) saveCopy(endpoint, text);
   } catch {}
 
   if (!response.ok) {
@@ -96,6 +105,23 @@ async function request<T>(
   }
   return data;
 }
+
+// Lead work that may be done without internet. It is sent now, or kept on the phone and sent later; the
+// clientId makes sure the server saves it once even if it is sent twice.
+async function sendOrQueue(endpoint: string, method: string, data: any): Promise<any> {
+  const body = { ...data, clientId: newClientId() };
+  try {
+    return await request<any>(endpoint, { method, body: JSON.stringify(body) });
+  } catch (e: any) {
+    if (e.status !== 0) throw e;
+    await enqueue({ clientId: body.clientId, endpoint, method, body: { ...body, clientAt: new Date().toISOString() } });
+    return { success: true, queued: true, data: null };
+  }
+}
+export const sendWaiting = async () =>
+  (await getToken())
+    ? flushQueue(w => request<any>(w.endpoint, { method: w.method, body: JSON.stringify(w.body) }))
+    : { sent: 0, refused: [] as string[] };
 
 export const authAPI = {
   login: (email: string, password: string) =>
@@ -285,6 +311,32 @@ export const authAPI = {
 };
 
 export const leadsAPI = {
+  // The whole list in pages of 500: onPage gets what has arrived so far, so the first leads show at once.
+  getAllPages: async (params: Record<string, string> = {}, onPage?: (leads: any[]) => void) => {
+    const extra = Object.entries(params).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
+    const page = (n: number) => request<{ data: any[]; pages: number }>(`/leads?page=${n}&limit=500${extra}`);
+    const first = await page(1);
+    const byId = new Map<string, any>(first.data.map(l => [l._id, l]));
+    onPage?.([...byId.values()]);
+    for (let n = 2; n <= first.pages; n += 3) {
+      const batch = [n, n + 1, n + 2].filter(x => x <= first.pages);
+      for (const r of await Promise.all(batch.map(page))) r.data.forEach(l => byId.set(l._id, l));
+      onPage?.([...byId.values()]);
+    }
+    return { data: [...byId.values()] };
+  },
+  merge: (id: string, from: string) =>
+    request<any>(`/leads/${id}/merge`, { method: 'POST', body: JSON.stringify({ from }) }),
+  addFile: (id: string, file: { url: string; name: string }) =>
+    request<any>(`/leads/${id}/files`, { method: 'POST', body: JSON.stringify(file) }),
+  removeFile: (id: string, fileId: string) =>
+    request<any>(`/leads/${id}/files/${fileId}`, { method: 'DELETE' }),
+  setOptOut: (id: string, optOut: boolean) =>
+    request<any>(`/leads/${id}/whatsapp-opt-out`, { method: 'PUT', body: JSON.stringify({ optOut }) }),
+  // Status change; works offline.
+  updateStatus: (id: string, data: any) => sendOrQueue(`/leads/${id}`, 'PUT', data),
+  // A call made from the phone's own dialler; works offline.
+  logCall: (id: string, outcome: 'picked' | 'not_picked') => sendOrQueue(`/leads/${id}/calls`, 'POST', { outcome }),
   getAll: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<{ success: boolean; data: any[] }>(`/leads${qs}`);
@@ -303,15 +355,21 @@ export const leadsAPI = {
     }),
   delete: (id: string) =>
     request<{ success: boolean }>(`/leads/${id}`, { method: 'DELETE' }),
-  bulkUpdateStatus: (leadIds: string[], status: string, remarks?: string, lostReason?: string) =>
+  bulkUpdateStatus: (
+    leadIds: string[],
+    status: string,
+    remarks?: string,
+    lostReason?: string,
+    dates: { followUpDate?: Date; visitScheduledDate?: Date; visitActualDate?: Date } = {},
+  ) =>
     request<{ success: boolean; updatedCount: number; skipped: any[] }>(
       '/leads/bulk-status',
-      { method: 'POST', body: JSON.stringify({ leadIds, status, remarks, lostReason }) },
+      { method: 'POST', body: JSON.stringify({ leadIds, status, remarks, lostReason, ...dates }) },
     ),
-  importBulk: (leads: any[]) =>
+  importBulk: (leads: any[], options: { assigneeIds?: string[]; sendWelcome?: boolean } = {}) =>
     request<{ success: boolean; count: number; message: string }>('/leads/import', {
       method: 'POST',
-      body: JSON.stringify({ leads }),
+      body: JSON.stringify({ leads, ...options }),
     }),
   // Same email to many leads from the connected Gmail.
   bulkEmail: (leadIds: string[], subject: string, message: string) =>
@@ -329,11 +387,7 @@ export const leadsAPI = {
       method: 'POST',
       body: JSON.stringify({ leadIds }),
     }),
-  addNote: (id: string, text: string) =>
-    request<{ success: boolean; data: any }>(`/leads/${id}/notes`, {
-      method: 'POST',
-      body: JSON.stringify({ text }),
-    }),
+  addNote: (id: string, text: string) => sendOrQueue(`/leads/${id}/notes`, 'POST', { text }),
   // Correct the latest status-history entry (no new entry is added).
   editLatestStatus: (id: string, data: any) =>
     request<{ success: boolean; data: any }>(`/leads/${id}/status-history/latest`, {
@@ -1035,6 +1089,8 @@ export const socialAPI = {
     request<{ success: boolean; data: any }>('/social/engagement'),
   getFollowers: (days: number) =>
     request<{ success: boolean; data: any }>(`/social/followers?days=${days}`),
+  getGrowth: (months: 6 | 12 = 6) =>
+    request<{ success: boolean; data: any }>(`/social/growth?months=${months}`),
   getPosts: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<{ success: boolean; data: any[] }>(`/social/posts${qs}`);
@@ -1074,6 +1130,8 @@ export const socialAPI = {
     request<{ success: boolean; data: { connected: number } }>('/social/accounts/import-from-integration', {
       method: 'POST',
     }),
+  getYouTubeAuthUrl: () =>
+    request<{ success: boolean; data: { authUrl: string } }>('/social/auth/youtube'),
   publishPost: (id: string) =>
     request<{ success: boolean; data: any; message: string }>(
       `/social/posts/${id}/publish`,

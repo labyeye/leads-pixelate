@@ -8,7 +8,7 @@ const followerSnapshotSchema = new mongoose.Schema(
       ref: "SocialAccount",
       required: true,
     },
-    platform: { type: String, enum: ["facebook", "instagram"], required: true },
+    platform: { type: String, enum: ["facebook", "instagram", "youtube"], required: true },
     date: { type: String, required: true }, // YYYY-MM-DD (UTC)
     followers: { type: Number, required: true },
     tenantId: {

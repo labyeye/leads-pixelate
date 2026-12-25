@@ -38,15 +38,16 @@ export function useLeadPolling(enabled: boolean, userId?: string) {
     if (pollingRef.current) return; // never overlap polls
     pollingRef.current = true;
     try {
-      const res = await leadsAPI.getAll();
-      const leads: any[] = res.data || [];
+      // Only the newest leads. Without server push, also everything with a follow-up, for the reminders below.
+      const newest: any[] = (await leadsAPI.getAll({ page: '1', limit: '200' })).data || [];
+      const leads: any[] = isPushActive() ? newest : (await leadsAPI.getAllPages({ hasFollowup: 'true' })).data;
       // The heavy list work below runs after animations/touches, so the UI stays smooth.
       await new Promise<void>(resolve =>
         InteractionManager.runAfterInteractions(() => resolve()),
       );
 
       // ── New lead detection ──
-      const currentIds = leads.map((l: any) => l._id as string);
+      const currentIds = newest.map((l: any) => l._id as string);
       const previousIds = await getLastLeadIds();
 
       // A different account than last time: start from its own baseline silently,
@@ -58,7 +59,9 @@ export function useLeadPolling(enabled: boolean, userId?: string) {
 
       if (!isFirstPollRef.current && sameUser && previousIds.length > 0) {
         const seen = new Set(previousIds); // O(1) lookups instead of includes() per lead
-        const newLeads = leads.filter((l: any) => !seen.has(l._id));
+        // Older leads can slide into the newest 200 when others are deleted; those are not new.
+        const recent = Date.now() - 2 * 864e5;
+        const newLeads = newest.filter((l: any) => !seen.has(l._id) && +new Date(l.createdAt) > recent);
         // Server push already announces new leads when this phone is registered for it.
         if (isPushActive()) {
           /* nothing to show locally */

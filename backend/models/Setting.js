@@ -201,6 +201,17 @@ const settingSchema = new mongoose.Schema(
       reminders: { type: [Number], default: [1440, 30] },
       timeZone: { type: String, default: "Asia/Kolkata" },
     },
+    // Alerts for new leads nobody called and missed follow-ups (services/leadAlertService.js). Times are IST.
+    leadAlerts: {
+      enabled: { type: Boolean, default: true },
+      firstContactMinutes: { type: Number, default: 30 },
+      escalateMinutes: { type: Number, default: 60 },
+      autoReassign: { type: Boolean, default: false },
+      missedFollowUp: { type: Boolean, default: true },
+      start: { type: String, default: "09:00" },
+      end: { type: String, default: "19:00" },
+    },
+    leadAlertsDay: { type: String, default: "" }, // day the admins last got the missed follow-up total
     // Quick-pick lists for status updates. Empty lostReasonOptions = built-in defaults.
     lostReasonOptions: { type: [String], default: [] },
     remarkPresets: { type: [String], default: [] },

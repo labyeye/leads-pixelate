@@ -213,7 +213,7 @@ export default function WhatsappMessagingPage() {
     try {
       const [tRes, lRes, sRes] = await Promise.all([
         whatsappAPI.getTemplates(),
-        leadsAPI.getAll(),
+        leadsAPI.getAllPages(),
         whatsappAPI.getStatus(),
       ]);
       setTemplates(

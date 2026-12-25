@@ -6,18 +6,19 @@ const log = require("../utils/logger").scope("Notify");
 /**
  * Saves an inbox row for each user and sends a push on top.
  * Fire-and-forget: never throws and never needs awaiting, so it can't slow down or fail a request.
- * payload: { tenantId, type, title, body?, data? }  (data.screen / data.id say where a tap goes)
+ * payload: { tenantId, type, title, body?, data?, quietFor? }  (data.screen / data.id say where a tap goes;
+ * quietFor: a user who gets it in the inbox only, without a push)
  */
 function notify(userIds, payload) {
   (async () => {
     const ids = [...new Set((userIds || []).filter(Boolean).map(String))];
     if (!ids.length || !payload?.type || !payload?.title) return;
-    const { tenantId = null, type, title, body = "", data = {} } = payload;
+    const { tenantId = null, type, title, body = "", data = {}, quietFor } = payload;
     await Notification.insertMany(
       ids.map((user) => ({ user, tenantId, type, title, body, data })),
       { ordered: false },
     );
-    await pushToUsers(ids, { title, body, data: { type, ...data } });
+    await pushToUsers(ids.filter((id) => id !== String(quietFor || "")), { title, body, data: { type, ...data } });
   })().catch((e) => log.error("notify failed", { message: e.message }));
 }
 
