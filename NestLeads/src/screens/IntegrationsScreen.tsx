@@ -15,6 +15,7 @@ import {
   Platform,
   Pressable,
   Linking,
+  Share,
   AppState,
   Switch,
 } from 'react-native';
@@ -313,13 +314,13 @@ const INTEGRATIONS: Integration[] = [
     bgColor: '#fff',
     steps: [
       {
-        title: 'Get your Justdial API Key',
-        subtitle: 'Step 1 of 2 — Contact Justdial for API access',
+        title: 'Create your Justdial link',
+        subtitle: 'Step 1 of 2 — This link is the API Justdial asks for',
         instructions: [
-          'Call Justdial Business Support to request API access',
-          'Ask for "CRM API Integration" setup',
-          'They will send your API Key via email (1-2 business days)',
-          'Once received, paste it below',
+          'Justdial does not give you an API. They send leads to a link you give them',
+          "Every company needs its own link, so create it in that company's account",
+          'Send the link to your Justdial account manager and ask for a test lead',
+          'Leave the key below empty unless Justdial gave you one',
         ],
         fields: [
           {
@@ -327,17 +328,18 @@ const INTEGRATIONS: Integration[] = [
             label: 'Justdial API Key (optional)',
             type: 'password',
             optional: true,
-            placeholder: 'Paste your Justdial API key here',
-            help: 'Received from Justdial Business Support team via email',
+            placeholder: 'Leave empty if you have none',
+            help: 'Not needed to create the link',
           },
         ],
-        actionLabel: 'Connect Justdial',
+        actionLabel: 'Create link',
       },
       {
-        title: 'Justdial is connected!',
-        subtitle: 'Step 2 of 2 — All set',
+        title: 'Your link is ready',
+        subtitle: 'Step 2 of 2 — Send it to Justdial',
         instructions: [
-          'All Justdial enquiries will now appear in your Leads tab automatically',
+          'Once Justdial adds your link, their enquiries appear in Leads automatically',
+          'To see the link again: Integrations → Justdial → Share API link',
           'Leads will be tagged with source "Justdial"',
         ],
         actionLabel: 'Done',
@@ -928,6 +930,19 @@ function ManageSheet({
               </TouchableOpacity>
             </>
           )}
+          {integration.key === 'justdial' && (
+            <TouchableOpacity
+              style={styles.sheetCancel}
+              onPress={() =>
+                justdialSyncAPI
+                  .getStatus()
+                  .then(r => r.data?.webhookUrl && Share.share({ message: r.data.webhookUrl }))
+                  .catch(e => Alert.alert('Error', e.message))
+              }
+            >
+              <Text style={{ fontWeight: '600', color: '#024BAB' }}>Share API link</Text>
+            </TouchableOpacity>
+          )}
           {keyBased && (
             <TouchableOpacity style={styles.sheetCancel} onPress={onUpdateKey}>
               <Text style={{ fontWeight: '600', color: '#024BAB' }}>Update key</Text>
@@ -1017,7 +1032,7 @@ export default function IntegrationsScreen({ navigation }: any) {
       const r = await justdialSyncAPI.connect((f.api_key || '').trim());
       if (r.data?.webhookUrl)
         Alert.alert('Give this link to Justdial', r.data.webhookUrl, [
-          { text: 'Copy-friendly view', onPress: () => Alert.alert('Webhook URL', r.data.webhookUrl) },
+          { text: 'Share', onPress: () => Share.share({ message: r.data.webhookUrl }) },
           { text: 'OK' },
         ]);
     }

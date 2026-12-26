@@ -1450,6 +1450,8 @@ const getJustdialStatus = asyncHandler(async (req, res) => {
 });
 
 const justdialWebhook = asyncHandler(async (req, res) => {
+  // Justdial sends the lead as a GET (fields in the address) or a POST, depending on the account.
+  const fields = { ...req.query, ...(req.body || {}) };
   const { token } = req.params;
 
   const tenant = await Tenant.findOne({
@@ -1463,13 +1465,17 @@ const justdialWebhook = asyncHandler(async (req, res) => {
       .json({ success: false, message: "Unknown webhook token" });
   }
 
-  const leadId = pickJDField(req.body, [
+  const leadId = pickJDField(fields, [
     "lead_id",
     "leadid",
     "id",
     "call_id",
     "enquiry_id",
   ]);
+
+  // Someone opening the link in a browser, or Justdial checking that it works.
+  if (!pickJDField(fields, ["mobile", "phone", "cust_mobile", "contact_no", "caller_number", "email", "cust_email"]))
+    return res.status(200).json({ success: true, message: "RECEIVED. The link works; no lead details were sent." });
 
   try {
     if (leadId) {
@@ -1480,7 +1486,7 @@ const justdialWebhook = asyncHandler(async (req, res) => {
       if (existing) {
         return res
           .status(200)
-          .json({ success: true, message: "Already recorded" });
+          .json({ success: true, message: "RECEIVED" });
       }
     }
 
@@ -1495,7 +1501,7 @@ const justdialWebhook = asyncHandler(async (req, res) => {
           })
         : await getRoundRobinAssigneeId(tenant._id);
 
-    const leadData = mapJDLeadToModel(req.body, assignToId);
+    const leadData = mapJDLeadToModel(fields, assignToId);
     leadData.tenantId = tenant._id;
     await Lead.create(leadData);
 
@@ -1503,10 +1509,11 @@ const justdialWebhook = asyncHandler(async (req, res) => {
       "integrations.justdial.lastLeadAt": new Date(),
     });
 
-    res.status(200).json({ success: true, message: "Lead recorded" });
+    res.status(200).json({ success: true, message: "RECEIVED" });
   } catch (err) {
     log.error("Justdial webhook processing failed", { message: err.message });
-    res.status(200).json({ success: false, message: err.message });
+    // An error status, so Justdial can see it failed and send the lead again.
+    res.status(500).json({ success: false, message: "Could not save the lead. Please send it again." });
   }
 });
 

@@ -42,7 +42,7 @@ const { protect, authorize } = require("../middleware/auth");
 const { checkPermission } = require("../middleware/checkPermission");
 
 router.post("/indiamart/webhook", indiamartWebhook);
-router.post("/justdial/webhook/:token", justdialWebhook);
+router.route("/justdial/webhook/:token").get(justdialWebhook).post(justdialWebhook);
 
 router.use(protect);
 const imMail = require("../controllers/indiamartMailController");

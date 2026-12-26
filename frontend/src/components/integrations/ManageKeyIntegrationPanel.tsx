@@ -126,6 +126,9 @@ export function ManageKeyIntegrationPanel({
               {kind === "tradeindia" && status?.apiUrlMasked && (
                 <MaskedRow label="API Link" value={status.apiUrlMasked} />
               )}
+              {kind === "justdial" && status?.webhookUrl && (
+                <MaskedRow label="API link" value={status.webhookUrl} plain />
+              )}
               <MaskedRow
                 label={kind === "justdial" ? "API Key" : "CRM API Key"}
                 value={status?.apiKeyMasked || "Not set"}

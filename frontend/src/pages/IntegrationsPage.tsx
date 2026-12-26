@@ -576,18 +576,18 @@ const INTEGRATIONS: Integration[] = [
     docsUrl: "#",
     steps: [
       {
-        title: "Get your Justdial API Key",
-        subtitle: "Step 1 of 2 — Contact Justdial for API access",
+        title: "Create your Justdial link",
+        subtitle: "Step 1 of 2 — This link is the API Justdial asks for",
         visual: (
           <div className="border-2 border-black p-5 bg-[#FEF2F2] nb-shadow-sm">
             <div className="text-xs font-medium text-black mb-3">
-              How to get your Justdial API Key:
+              How it works:
             </div>
             {[
-              "Call Justdial Business Support: 1800-123-456",
-              'Ask for "CRM API Integration" setup',
-              "They will send your API Key via email",
-              "Usually takes 1-2 business days",
+              "Create the link here, in this company's own account",
+              "Send it to your Justdial account manager",
+              "Ask them to send all leads to it, and to send a test lead",
+              "New Justdial leads then appear in Leads by themselves",
             ].map((s, i) => (
               <div key={i} className="flex items-start gap-2 mb-2">
                 <div className="w-5 h-5 bg-[#DC2626] border-2 border-black flex items-center justify-center shrink-0">
@@ -601,9 +601,9 @@ const INTEGRATIONS: Integration[] = [
           </div>
         ),
         instructions: [
-          "Justdial has no self-serve API — their business support team pushes leads to a webhook URL you give them",
-          "This step generates that URL. The API key field is optional, in case they ask you to set one for their own reference",
-          "The next step shows your webhook URL — hand it to Justdial support to activate",
+          "Justdial does not give you an API. They send leads to an API link that you give them",
+          "Every company needs its own link, so create it while logged in to that company's account",
+          "The key below is only needed if Justdial gave you one. Otherwise leave it empty",
         ],
         fields: [
           {
@@ -615,7 +615,7 @@ const INTEGRATIONS: Integration[] = [
             help: "Not required to generate your webhook URL",
           },
         ],
-        actionLabel: "Generate Webhook URL →",
+        actionLabel: "Create link →",
       },
       {
         title: "Justdial is connected!",
@@ -667,14 +667,15 @@ function IntegrationWizard({
       ? {
           ...baseStep,
           instructions: [
-            "Copy the webhook URL below",
-            'Call Justdial business support and give it to them as your "CRM API Integration" delivery URL',
-            'Once they confirm it\'s active, new enquiries will appear here tagged source "Justdial" — usually within 1-2 business days',
+            "Copy the link below and send it to your Justdial account manager as your lead API (callback) URL",
+            "Tell them it accepts GET and POST, with the fields leadid, name, mobile, email, category, area, city, date and time",
+            "Ask them to send a test lead, then check that it appears in Leads",
+            "Keep the link private: anyone who has it can add leads to this account",
           ],
           fields: [
             {
               key: "webhook_url",
-              label: "Your Justdial Webhook URL",
+              label: "Your Justdial API link",
               type: "readonly",
               value: justdialWebhookUrl || "Generating…",
             },
