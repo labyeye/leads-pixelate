@@ -56,6 +56,7 @@ interface StepField {
   placeholder?: string;
   help?: string;
   value?: string;
+  optional?: boolean; // may be left empty
 }
 
 interface WizardStep {
@@ -609,10 +610,11 @@ const INTEGRATIONS: Integration[] = [
           {
             key: "api_key",
             label: "Justdial API Key (optional)",
+            optional: true,
             type: "password",
             placeholder:
               "Leave blank unless Justdial support asked you to set one",
-            help: "Not required to generate your webhook URL",
+            help: "Not needed to create the link",
           },
         ],
         actionLabel: "Create link →",
@@ -693,7 +695,7 @@ function IntegrationWizard({
       current.fields && current.fields.some((f) => f.type !== "readonly");
     if (isSaveStep) {
       const missing = current.fields?.filter(
-        (f) => f.type !== "readonly" && !fields[f.key],
+        (f) => f.type !== "readonly" && !f.optional && !fields[f.key]?.trim(),
       );
       if (missing?.length) {
         toast({
