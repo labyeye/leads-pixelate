@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useUsageTracker } from "@/hooks/useUsageTracker";
+import { useNestoReturn } from "@/hooks/useNestoReturn";
 import TermsGate from "@/components/TermsGate";
 import { lazy, Suspense } from "react";
 import { TopLoader } from "@/components/ui/TopLoader";
@@ -9,6 +10,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import IntroOnboarding from "@/components/IntroOnboarding";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+const ConnectNestoPage = lazy(() => import("./pages/ConnectNestoPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const LeadsPage = lazy(() => import("./pages/LeadsPage"));
 const VisitCalendarPage = lazy(() => import("./pages/VisitCalendarPage"));
@@ -139,6 +141,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function AppRoutes() {
   const { isAuthenticated, isLoading, tenant } = useAuth();
   useUsageTracker();
+  useNestoReturn(isAuthenticated);
 
   if (isLoading) return <LoadingScreen />;
 
@@ -696,6 +699,7 @@ function AppRoutes() {
           }
         />
         <Route path="/payment-success" element={<PaymentSuccessPage />} />
+        <Route path="/connect-nesto" element={<ConnectNestoPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>

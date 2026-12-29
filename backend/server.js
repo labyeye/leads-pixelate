@@ -303,6 +303,7 @@ app.use("/api/calls", require("./routes/callRoutes"));
 app.use("/internal/stats", require("./routes/statsRoutes"));
 app.use("/internal", require("./routes/crmRoutes"));
 app.use("/api/crm", require("./routes/crmApiRoutes"));
+app.use("/api/nesto", require("./routes/nestoRoutes")); // read-only data for the Nesto assistant; off until NESTO_URL is set
 
 app.get("/api/health", (req, res) => {
   res.json({ success: true, status: "ok" });

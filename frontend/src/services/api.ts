@@ -2356,3 +2356,12 @@ export const meetingsAPI = {
   book: (data: any) => request<any>("/meetings", { method: "POST", body: JSON.stringify(data) }),
   update: (id: string, data: any) => request<any>(`/meetings/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
 };
+
+// Permission for the Nesto assistant (backend /api/nesto). Used by pages/ConnectNestoPage.
+export const nestoAPI = {
+  authorize: (challenge: string, state: string) =>
+    request<{ data: { redirect: string } }>("/nesto/authorize", {
+      method: "POST",
+      body: JSON.stringify({ challenge, state }),
+    }),
+};
