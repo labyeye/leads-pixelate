@@ -31,6 +31,7 @@ import {
   PlayCircle,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -258,9 +259,7 @@ export default function CampaignBuilderPage() {
   if (loadingInitial) {
     return (
       <AppLayout title="Campaign Builder">
-        <div className="flex items-center justify-center h-full">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton />
       </AppLayout>
     );
   }
@@ -501,9 +500,7 @@ export default function CampaignBuilderPage() {
           {step === 3 && (
             <>
               {templatesLoading ? (
-                <div className="flex justify-center py-10">
-                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                </div>
+                <ContentSkeleton rows={3} />
               ) : templates.length === 0 ? (
                 <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg flex gap-3">
                   <AlertCircle className="w-4 h-4 text-yellow-600 shrink-0 mt-0.5" />

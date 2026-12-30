@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   RefreshControl,
   Dimensions,
 } from 'react-native';
@@ -15,6 +14,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import { dashboardAPI } from '../services/api';
 import { navigateToLead } from '../navigation/navigationRef';
 import { SlideIn, CountUp, AnimatedValue } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const W = Dimensions.get('window').width;
 const BLUE = '#024BAB';
@@ -89,7 +89,7 @@ export default function InsightsScreen({ navigation, embedded = false }: any) {
       </View>
 
       {loading && !d ? (
-        <ActivityIndicator style={{ marginTop: 60 }} color={BLUE} />
+        <Skeleton variant="dashboard" rows={3} />
       ) : !d ? (
         <Text style={[s.muted, { textAlign: 'center', marginTop: 60 }]}>
           Couldn't load insights. Pull to retry.

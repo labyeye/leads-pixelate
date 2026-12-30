@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, BarChart3, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, KanbanSquare, List, Loader2, Paperclip, Plus, Search, User, Zap } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, KanbanSquare, List, Paperclip, Plus, Search, User, Zap } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { StatCard } from "@/components/ui/StatCard";
 import { useNotify } from "@/components/ui/Notification";
@@ -12,6 +12,7 @@ import { Chip } from "@/components/tasks/taskUi";
 import { TasksCalendar } from "@/components/tasks/TasksCalendar";
 import { TasksInsights } from "@/components/tasks/TasksInsights";
 import { STATUSES, fmtDue, isOverdue, priorityOf, statusOf, toLocalInput } from "@/components/tasks/taskMeta";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type View = "board" | "list" | "calendar" | "insights";
 const VIEWS = [
@@ -201,7 +202,7 @@ export default function TasksPage() {
       </div>
 
       {loading ? (
-        <div className="py-20 text-center"><Loader2 className="w-7 h-7 animate-spin mx-auto text-[#024BAB]" /></div>
+        <ContentSkeleton />
       ) : view === "calendar" ? (
         <TasksCalendar tasks={tasks} canEdit={canEdit} onOpen={(t) => open(t)} onCreate={(d) => can("Tasks", "create") && open(null, toLocalInput(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17).toISOString()))} onReschedule={reschedule} />
       ) : view === "insights" ? (

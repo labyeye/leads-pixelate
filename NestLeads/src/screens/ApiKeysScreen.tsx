@@ -20,6 +20,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import { apiKeysAPI, usersAPI } from '../services/api';
 import AssigneePicker from '../components/AssigneePicker';
 import FieldLabel from '../components/FieldLabel';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -162,9 +163,7 @@ export default function ApiKeysScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={keys}
@@ -357,7 +356,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#ecfdf5',
   },
   securityNoteText: { flex: 1, fontSize: 11, color: '#065f46', lineHeight: 15 },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 12, paddingTop: 0, gap: 10 },
   card: {
     backgroundColor: '#fff',

@@ -24,6 +24,7 @@ import AssigneePicker, {
   describeAssignment,
 } from '../components/AssigneePicker';
 import { CountText } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const GA_COLOR = '#4285F4';
 const NB_SHADOW = {
@@ -252,9 +253,7 @@ export default function GoogleAdsSetupScreen({ navigation }: any) {
         } />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={GA_COLOR} />
-        </View>
+        <Skeleton variant="form" />
       ) : (
         <ScrollView
           contentContainerStyle={[
@@ -454,10 +453,7 @@ export default function GoogleAdsSetupScreen({ navigation }: any) {
 
                       {!allCampaigns &&
                         (loadingCampaigns ? (
-                          <ActivityIndicator
-                            color={GA_COLOR}
-                            style={{ marginVertical: 8 }}
-                          />
+                          <Skeleton rows={3} flat />
                         ) : (
                           campaigns.map(c => (
                             <TouchableOpacity
@@ -635,7 +631,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { flex: 1, fontSize: 17, fontWeight: '500', color: '#000' },
   divider: { height: 2, backgroundColor: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   body: { padding: 16, gap: 14 },
   connectCard: {
     borderWidth: 2,

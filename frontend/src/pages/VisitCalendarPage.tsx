@@ -8,7 +8,6 @@ import {
   Phone,
   MessageCircle,
   AlertCircle,
-  Loader2,
   ChevronLeft,
   ChevronRight,
   Filter,
@@ -32,6 +31,7 @@ import {
   getContactTagStyle,
 } from "@/components/leads/statusConstants";
 import { DateLeadModal } from "@/components/leads/DateLeadModal";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type TagFilter = "ALL" | "HOT" | "WARM" | "COLD";
 
@@ -270,9 +270,7 @@ export default function VisitCalendarPage() {
             </div>
 
             {loading ? (
-              <div className="flex items-center justify-center h-full">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
+              <ContentSkeleton />
             ) : (
               <div className="flex-1 flex flex-col overflow-y-auto">
                 {}

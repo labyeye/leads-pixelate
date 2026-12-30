@@ -6,7 +6,6 @@ import {
   StyleSheet,
   StatusBar,
   ScrollView,
-  ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +22,7 @@ import {
   type Insight,
 } from '../lib/metaAdsShared';
 import { CountText } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const FB_COLOR = '#1877F2';
 const NB_SHADOW = {
@@ -133,9 +133,7 @@ export default function FacebookAdsDashboardScreen({ navigation }: any) {
         } />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={FB_COLOR} />
-        </View>
+        <Skeleton variant="dashboard" rows={3} />
       ) : error ? (
         <View style={styles.body}>
           <View style={styles.errorBox}>
@@ -276,7 +274,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { flex: 1, fontSize: 17, fontWeight: '500', color: '#000' },
   divider: { height: 2, backgroundColor: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   body: { padding: 16, gap: 14 },
   errorBox: {
     borderWidth: 2,

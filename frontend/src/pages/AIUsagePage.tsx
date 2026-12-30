@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
-  Loader2,
   Phone,
   Sparkles,
   Target,
@@ -12,6 +11,7 @@ import {
 import { AppLayout } from "@/components/layout/AppLayout";
 import { aiUsageAPI, type AIUsage } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 // Plan limits at or above this mean "unlimited" (team members use 999, everything else 999999).
 const UNLIMITED = 999_999;
@@ -130,9 +130,7 @@ export default function AIUsagePage() {
       <div className="max-w-5xl mx-auto space-y-6">
         {error && <p className="text-sm text-red-600">{error}</p>}
         {!usage && !error && (
-          <div className="flex h-60 items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin text-[#024BAB]" />
-          </div>
+          <ContentSkeleton />
         )}
 
         {usage && (

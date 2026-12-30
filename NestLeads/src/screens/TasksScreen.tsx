@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   RefreshControl,
   Animated,
@@ -24,6 +23,7 @@ import {
   STATUSES, PRIORITIES, priorityOf, isOverdue, fmtDue,
   WEEKDAYS, MONTHS, dayKey, groupByDay, holidayOf, monthGrid,
 } from '../lib/taskMeta';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 const W = Dimensions.get('window').width;
@@ -354,7 +354,7 @@ export default function TasksScreen({ navigation, route }: any) {
       </View>
 
       {loading ? (
-        <View style={s.center}><ActivityIndicator size="large" color={PRIMARY} /></View>
+        <Skeleton />
       ) : (
         <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={PRIMARY} />} contentContainerStyle={{ paddingTop: 12, paddingBottom: insets.bottom + 24 }}>
           {tasks.length === 0 && view !== 'calendar' ? (

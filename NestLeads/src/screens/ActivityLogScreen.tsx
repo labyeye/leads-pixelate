@@ -7,7 +7,6 @@ import {
   FlatList,
   StyleSheet,
   StatusBar,
-  ActivityIndicator,
   Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +15,7 @@ import ScreenHeader from '../components/ScreenHeader';
 
 import { useAuth } from '../contexts/AuthContext';
 import { activityAPI } from '../services/api';
+import Skeleton from '../components/Skeleton';
 
 const ACTION_COLOR: Record<string, string> = {
   CREATE: '#00C48C',
@@ -144,9 +144,7 @@ export default function ActivityLogScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#22c55e" />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={logs}
@@ -316,7 +314,6 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   filterChipText: { fontSize: 11, fontWeight: '500', color: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   feed: { padding: 12 },
   emptyText: {
     textAlign: 'center',

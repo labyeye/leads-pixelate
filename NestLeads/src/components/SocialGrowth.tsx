@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 import Icon from './Icon';
 import { SourceLogo } from './SourceBadge';
 import { socialAPI } from '../services/api';
+import Skeleton from './Skeleton';
 
 type Month = {
   month: string; // YYYY-MM
@@ -193,9 +193,7 @@ export default function SocialGrowth({
     );
   if (!data)
     return (
-      <View style={s.panel}>
-        <ActivityIndicator style={{ marginVertical: 40 }} color={PRIMARY} />
-      </View>
+      <Skeleton variant="dashboard" rows={3} />
     );
 
   return (

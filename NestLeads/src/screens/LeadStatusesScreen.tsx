@@ -22,6 +22,7 @@ import {
   setCustomLeadStatuses,
   CustomLeadStatus,
 } from '../constants/statusConstants';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -143,9 +144,7 @@ export default function LeadStatusesScreen({ navigation }: any) {
         } />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton />
       ) : (
         <ScrollView
           contentContainerStyle={[
@@ -315,7 +314,6 @@ const styles = StyleSheet.create({
   },
   saveBtnText: { fontSize: 12, fontWeight: '500', color: '#fff' },
   divider: { height: 2, backgroundColor: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { padding: 16, gap: 16 },
   noteBox: {
     flexDirection: 'row',

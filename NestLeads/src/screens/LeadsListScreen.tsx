@@ -53,6 +53,7 @@ import {
   PhoneCall,
   Ellipsis,
 } from 'lucide-react-native';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 const SECONDARY = '#FF751F';
@@ -1196,10 +1197,7 @@ export default function LeadsListScreen({ navigation }: Props) {
       <View style={styles.divider} />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={PRIMARY} />
-          <Text style={styles.loadingText}>Loading leads...</Text>
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           style={styles.leadsList}
@@ -2060,18 +2058,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   followUpText: { fontSize: 11, color: PRIMARY, fontWeight: '500' },
-  centerBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 60,
-  },
-  loadingText: {
-    marginTop: 12,
-    color: '#64748b',
-    fontSize: 14,
-    fontWeight: '500',
-  },
   emptyBox: { alignItems: 'center', paddingTop: 60 },
   emptyTitle: { fontSize: 16, fontWeight: '500', color: '#000' },
   emptySub: { fontSize: 13, color: '#64748b', marginTop: 4 },

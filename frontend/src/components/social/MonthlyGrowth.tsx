@@ -13,10 +13,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Facebook, Instagram, Loader2, Youtube } from "lucide-react";
+import { Facebook, Instagram, Youtube } from "lucide-react";
 import { socialAPI } from "@/services/api";
 import { LinkedInIcon } from "@/components/icons/LinkedInIcon";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 export interface GrowthMonth {
   month: string; // YYYY-MM
@@ -278,9 +279,7 @@ export function MonthlyGrowth({ refreshKey }: { refreshKey?: unknown }) {
           Couldn't load monthly growth: {error}
         </p>
       ) : !data ? (
-        <div className="flex justify-center border-2 border-black bg-white py-16">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton variant="dashboard" rows={3} className="border-2 border-black bg-white" />
       ) : (
         <>
           <div className="border-2 border-black bg-white p-4 nb-shadow-sm">

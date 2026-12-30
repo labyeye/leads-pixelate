@@ -32,6 +32,7 @@ import DateTimeField from '../components/DateTimeField';
 import MediaUploadField from '../components/MediaUploadField';
 import FollowersChart from '../components/FollowersChart';
 import SocialGrowth from '../components/SocialGrowth';
+import Skeleton from '../components/Skeleton';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -1509,7 +1510,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
           </View>
         </View>
         {followersLoading ? (
-          <ActivityIndicator style={{ marginVertical: 40 }} color={PRIMARY} />
+          <Skeleton />
         ) : followers?.points?.length ? (
           <FollowersChart
             data={followers.points}
@@ -1653,9 +1654,7 @@ export default function SocialPlannerScreen({ navigation }: any) {
       </Modal>
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={PRIMARY} />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={posts}
@@ -2219,8 +2218,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   filterChipTextActive: { color: '#fff' },
-
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 12, gap: 10 },
 
   card: {

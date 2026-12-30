@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import Icon from './Icon';
 import { CountText } from './motion';
+import Skeleton from './Skeleton';
 
 export interface AssignableCampaignRow {
   key: string; // `${platform}:${id}` — unique across platforms
@@ -61,9 +62,7 @@ export default function CampaignAssignmentList({
 
   if (loading) {
     return (
-      <View style={styles.centerBox}>
-        <ActivityIndicator size="large" color="#024BAB" />
-      </View>
+      <Skeleton />
     );
   }
 
@@ -219,7 +218,6 @@ export default function CampaignAssignmentList({
 }
 
 const styles = StyleSheet.create({
-  centerBox: { paddingVertical: 60, alignItems: 'center' },
   emptyBox: {
     alignItems: 'center',
     paddingVertical: 50,

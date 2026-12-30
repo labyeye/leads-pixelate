@@ -16,6 +16,7 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Question {
   id: string;
@@ -220,10 +221,7 @@ export default function AICallingSettingsTab() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-12 text-gray-500 font-medium">
-        <RefreshCw className="w-5 h-5 animate-spin mr-2" /> Loading ElevenLabs
-        AI Calling Settings...
-      </div>
+      <ContentSkeleton />
     );
   }
 

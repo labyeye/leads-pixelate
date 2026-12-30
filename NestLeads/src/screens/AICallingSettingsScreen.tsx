@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
 import Icon from '../components/Icon';
 import { aiCallingAPI } from '../services/api';
+import Skeleton from '../components/Skeleton';
 
 const BLUE = '#024BAB';
 const FIELD_KEYS: [string, string][] = [
@@ -85,7 +86,7 @@ export default function AICallingSettingsScreen({ navigation }: any) {
     <View style={[s.container, { paddingTop: insets.top }]}>
       <ScreenHeader icon="call-outline" title="AI Calling" onBack={() => navigation.goBack()} />
       {!st ? (
-        <ActivityIndicator style={{ marginTop: 60 }} color={BLUE} />
+        <Skeleton variant="form" />
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">

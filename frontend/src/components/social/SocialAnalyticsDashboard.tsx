@@ -41,6 +41,7 @@ import { Youtube } from "lucide-react";
 import { LinkedInIcon } from "@/components/icons/LinkedInIcon";
 import { cn } from "@/lib/utils";
 import { MonthlyGrowth } from "./MonthlyGrowth";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const BLUE = "#024BAB";
 const ORANGE = "#FA731C";
@@ -504,9 +505,7 @@ export function SocialAnalyticsDashboard({
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
+      <ContentSkeleton variant="dashboard" rows={3} />
     );
   }
 
@@ -1011,7 +1010,7 @@ export function SocialAnalyticsDashboard({
                 </tbody>
               </table>
               {!engagement && (
-                <p className="py-4 text-xs text-muted-foreground">Loading…</p>
+                <ContentSkeleton rows={3} />
               )}
             </div>
           </Panel>

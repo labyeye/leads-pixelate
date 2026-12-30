@@ -21,6 +21,7 @@ import ExportFieldsDialog, {
   type ExportField,
 } from '../components/ExportFieldsDialog';
 import FieldLabel from '../components/FieldLabel';
+import Skeleton from '../components/Skeleton';
 
 const CLIENT_EXPORT_FIELDS: ExportField[] = [
   { key: 'name', label: 'Name', get: (c: any) => c.name || '' },
@@ -377,9 +378,7 @@ export default function ClientsScreen() {
       <View style={styles.thinDivider} />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={filtered}
@@ -623,7 +622,6 @@ const styles = StyleSheet.create({
   },
   searchIcon: { marginRight: 6 },
   searchInput: { flex: 1, paddingVertical: 9, fontSize: 13, color: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 12, gap: 10 },
   card: {
     backgroundColor: '#fff',

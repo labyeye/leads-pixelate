@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Check, RefreshCw, ExternalLink, Copy } from "lucide-react";
+import { Check, ExternalLink, Copy } from "lucide-react";
 import { googleAdsAPI } from "@/services/api";
 import { useToast } from "@/components/ui/use-toast";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type Step = "login" | "select_account" | "select_campaigns" | "done";
 
@@ -149,7 +150,7 @@ export function GoogleAdsWizard({
         {step === "select_account" && (
           <div className="space-y-3">
             <p className="text-sm font-medium">Choose a Google Ads account</p>
-            {loading && <RefreshCw className="w-5 h-5 animate-spin mx-auto" />}
+            {loading && <ContentSkeleton rows={3} />}
             {accounts.map((a) => (
               <button
                 key={a.id}

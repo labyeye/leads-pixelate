@@ -6,7 +6,6 @@ import {
   StyleSheet,
   StatusBar,
   ScrollView,
-  ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +24,7 @@ import {
   usePeriodFilter,
 } from '../lib/metaAdsShared';
 import { CountText } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -132,9 +132,7 @@ export default function CampaignReportsScreen({ navigation }: any) {
         } />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton variant="dashboard" rows={3} />
       ) : (
         <ScrollView
           contentContainerStyle={[
@@ -249,7 +247,6 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '500', color: '#000' },
   headerSub: { fontSize: 11, color: '#64748b' },
   divider: { height: 2, backgroundColor: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   body: { padding: 16, gap: 14 },
   panel: {
     borderWidth: 2,

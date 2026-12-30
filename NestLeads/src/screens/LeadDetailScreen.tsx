@@ -36,6 +36,7 @@ import EmailModal from '../components/EmailModal';
 import StatusFlow from '../components/StatusFlow';
 import LeadMeetings from '../components/LeadMeetings';
 import LeadExtras from '../components/LeadExtras';
+import Skeleton from '../components/Skeleton';
 
 const TAG_COLORS: Record<string, { bg: string; text: string }> = {
   HOT: { bg: '#ef4444', text: '#fff' },
@@ -283,10 +284,7 @@ export default function LeadDetailScreen({ navigation, route }: any) {
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Lead Details</Text>
         </View>
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-          <Text style={styles.loadingText}>Loading...</Text>
-        </View>
+        <Skeleton />
       </View>
     );
   }
@@ -889,8 +887,6 @@ const styles = StyleSheet.create({
   backBtn: { paddingVertical: 4, paddingRight: 4 },
   backBtnText: { fontSize: 14, fontWeight: '500', color: '#024BAB' },
   headerTitle: { flex: 1, fontSize: 18, fontWeight: '500', color: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  loadingText: { marginTop: 12, color: '#64748b', fontSize: 14 },
   scroll: { padding: 12, gap: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   textBlock: {

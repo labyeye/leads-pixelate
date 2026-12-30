@@ -107,6 +107,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { downloadQuotationPDF, quotationPdfBlob } from "@/lib/quotationPdf";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const STATUS_NB: Record<string, string> = {
   Draft: "bg-white text-black border-black",
@@ -1103,10 +1104,7 @@ export default function QuotationsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={12} className="text-center py-14">
-                    <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#024BAB]" />
-                    <p className="text-xs font-medium uppercase tracking-widest text-black/30 mt-2">
-                      Loading...
-                    </p>
+                    <ContentSkeleton />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

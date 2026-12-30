@@ -7,6 +7,7 @@ import MeetingCard from '../components/MeetingCard';
 import MeetingSetup from '../components/MeetingSetup';
 import { dayKey } from '../components/BookMeetingModal';
 import { meetingsAPI } from '../services/api';
+import Skeleton from '../components/Skeleton';
 
 const firstOfMonth = (d: Date, shift = 0) => new Date(d.getFullYear(), d.getMonth() + shift, 1);
 
@@ -16,6 +17,7 @@ export default function MeetingsScreen({ navigation }: any) {
   const [day, setDay] = useState(dayKey(new Date()));
   const [list, setList] = useState<any[]>([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -27,6 +29,7 @@ export default function MeetingsScreen({ navigation }: any) {
     } catch (e: any) {
       setError(e.message);
     }
+    setLoading(false);
   }, [month]);
   useFocusEffect(
     useCallback(() => {
@@ -97,7 +100,8 @@ export default function MeetingsScreen({ navigation }: any) {
               })}
             </View>
             {error ? <Text style={s.error}>{error}</Text> : null}
-            {!byDay[day] ? <Text style={s.empty}>No meetings on this day. Book one from a lead.</Text> : null}
+            {loading ? <Skeleton rows={3} flat /> : null}
+            {!loading && !byDay[day] ? <Text style={s.empty}>No meetings on this day. Book one from a lead.</Text> : null}
             {(byDay[day] || []).map(m => (
               <MeetingCard key={m._id} meeting={m} onChange={load} />
             ))}

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from './Icon';
 import { tasksAPI } from '../services/api';
 import { fmtDue, isOverdue, priorityOf, statusOf } from '../lib/taskMeta';
+import Skeleton from './Skeleton';
 
 const NB = { shadowColor: '#000', shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 }, elevation: 4 };
 
@@ -29,7 +30,7 @@ export default function MyTasksCard({ onOpen, onViewAll }: { onOpen: (t: any) =>
         </TouchableOpacity>
       </View>
       <View style={{ padding: 12, gap: 8 }}>
-        {tasks === null ? <Text style={s.none}>Loading...</Text> : null}
+        {tasks === null ? <Skeleton /> : null}
         {tasks && rows.length === 0 ? <Text style={s.none}>Nothing pending. Nice work!</Text> : null}
         {rows.map(t => (
           <TouchableOpacity key={t._id} style={s.row} onPress={() => onOpen(t)}>

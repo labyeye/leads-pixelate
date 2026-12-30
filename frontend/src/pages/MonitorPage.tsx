@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { StatCard as UiStatCard } from "@/components/ui/StatCard";
 import type { LucideIcon } from "lucide-react";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface ActivityLog {
   _id: string;
@@ -642,12 +643,7 @@ export default function MonitorPage() {
           style={{ maxHeight: "calc(100vh - 420px)", minHeight: "300px" }}
         >
           {loading && logs.length === 0 ? (
-            <div className="flex items-center justify-center py-16 gap-2">
-              <Loader2 className="w-5 h-5 animate-spin text-primary" />
-              <span className="text-sm text-muted-foreground">
-                Loading activity logs...
-              </span>
-            </div>
+            <ContentSkeleton />
           ) : logs.length === 0 ? (
             <div className="flex flex-col items-center py-16 gap-2">
               <Activity className="w-8 h-8 text-muted-foreground/30" />

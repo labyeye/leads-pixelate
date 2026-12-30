@@ -23,6 +23,7 @@ import { ActivityChart, COLORS, RangePicker } from "./AutopilotCharts";
 import { useCampaigns } from "./CampaignContext";
 import { useAutopilot } from "./useAutopilot";
 import { useAutopilotStats, type RangeDays } from "./useAutopilotStats";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const daysLeft = (d: string) =>
   Math.max(1, Math.ceil((new Date(d).getTime() - Date.now()) / 86_400_000));
@@ -215,9 +216,7 @@ export function AutopilotDashboard({ toast }: { toast: any }) {
 
   if (!all && !status) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
+      <ContentSkeleton variant="dashboard" rows={3} />
     );
   }
   // A campaign that has not been set up yet: finish setup first (brand intro, scan, logos, schedule).

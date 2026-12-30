@@ -25,6 +25,7 @@ import { InvoiceCompany } from "@/components/pdf/InvoicePDFDocument";
 import { pngDataUrl, saveInvoicePDF } from "@/lib/invoicePdf";
 import pdfSign from "@/assets/images/sign.png";
 import pdfKalahanuLogo from "@/assets/images/Logo_Color_Name_Large.png";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const PLAN_META: Record<
   string,
@@ -428,9 +429,7 @@ export default function BillingPage() {
     <AppLayout title="Billing">
       <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8">
         {loading ? (
-          <div className="flex h-60 items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin text-[#024BAB]" />
-          </div>
+          <ContentSkeleton variant="dashboard" rows={3} />
         ) : (
           <>
             {}

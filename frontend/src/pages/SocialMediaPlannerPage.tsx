@@ -101,6 +101,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface SocialPost {
   _id: string;
@@ -725,9 +726,7 @@ function PostsTab({
       {}
       <div>
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-          </div>
+          <ContentSkeleton />
         ) : visiblePosts.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
             <Calendar className="w-10 h-10 text-muted-foreground/30" />
@@ -1210,9 +1209,7 @@ function CalendarTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton />
       ) : (
         <div className="border-2 border-black bg-white">
           <div className="grid grid-cols-7 border-b-2 border-black bg-primary">
@@ -1710,9 +1707,7 @@ function PostWizard({
 
         <div className="flex-1 overflow-y-auto px-6 py-5 min-h-0 space-y-4">
           {loadingMeta ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-            </div>
+            <ContentSkeleton rows={3} />
           ) : (
             <>
               {}
@@ -2409,9 +2404,7 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton rows={3} />
       ) : accounts.length === 0 ? (
         <div className="flex flex-col items-center py-12 gap-3 text-center border border-dashed border-border rounded-xl">
           {syncing ? (

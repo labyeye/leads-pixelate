@@ -18,6 +18,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { format, isToday, isYesterday, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Message {
   _id: string;
@@ -190,9 +191,7 @@ export default function WhatsAppInboxPage() {
 
           <div className="flex-1 overflow-y-auto">
             {loading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
-              </div>
+              <ContentSkeleton />
             ) : filtered.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-16 px-6">
                 No chats yet. Customer replies will appear here.

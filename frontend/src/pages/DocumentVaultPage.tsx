@@ -34,6 +34,7 @@ import {
   documentFileUrl,
   type VaultDocument,
 } from "@/services/api";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const DOC_CATEGORIES: Record<string, string> = {
   brochure: "Brochure",
@@ -177,9 +178,7 @@ export default function DocumentVaultPage() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-          </div>
+          <ContentSkeleton />
         ) : shown.length === 0 ? (
           <div className="flex flex-col items-center py-16 gap-2 text-center text-sm text-muted-foreground">
             <FolderOpen className="w-10 h-10 opacity-30" />

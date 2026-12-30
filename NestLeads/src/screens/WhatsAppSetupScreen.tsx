@@ -5,7 +5,6 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   RefreshControl,
   Alert,
@@ -19,6 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import TemplateEditorModal, { EMPTY_TEMPLATE } from '../components/TemplateEditorModal';
 import TemplateLibraryModal from '../components/TemplateLibraryModal';
 import { ConnectionTab, AnalyticsTab, RepliesTab } from '../components/WhatsAppSetupTabs';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -180,9 +180,7 @@ export default function WhatsAppSetupScreen({ navigation }: any) {
       ) : tab === 'replies' ? (
         <RepliesTab />
       ) : loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton variant="form" />
       ) : (
         <FlatList
           data={templates}
@@ -326,7 +324,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 18, fontWeight: '500', color: '#000' },
   divider: { height: 2, backgroundColor: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 16 },
   statusCard: {
     backgroundColor: '#fff',

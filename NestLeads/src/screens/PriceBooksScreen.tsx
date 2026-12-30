@@ -19,6 +19,7 @@ import ScreenHeader from '../components/ScreenHeader';
 
 import { priceBooksAPI, productsAPI } from '../services/api';
 import FieldLabel from '../components/FieldLabel';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -246,9 +247,7 @@ export default function PriceBooksScreen({ navigation }: any) {
       <View style={styles.thinDivider} />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={PRIMARY} />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={filtered}
@@ -516,7 +515,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   searchInput: { flex: 1, paddingVertical: 9, fontSize: 13, color: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 12, gap: 10 },
   card: {
     backgroundColor: '#fff',

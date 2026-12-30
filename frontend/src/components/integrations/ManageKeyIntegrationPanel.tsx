@@ -6,6 +6,7 @@ import {
   justdialSyncAPI,
   tradeindiaSyncAPI,
 } from "@/services/api";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type Kind = "indiamart" | "tradeindia" | "justdial";
 
@@ -108,9 +109,7 @@ export function ManageKeyIntegrationPanel({
 
       <div className="flex-1 overflow-y-auto p-5 sm:p-6 max-w-xl space-y-5">
         {loading ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading…
-          </div>
+          <ContentSkeleton rows={3} />
         ) : (
           <>
             <div className="border-2 border-black p-4 space-y-3 bg-[#F9FAFB]">

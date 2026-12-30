@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   StatusBar,
-  ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +17,7 @@ import InsightsScreen from './InsightsScreen';
 import { Switch } from 'react-native';
 import { getStatusColor, getStatusLabel, ALL_STATUSES } from '../constants/statusConstants';
 import { CountUp } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const inr = (n: number) => {
   const v = Number(n) || 0;
@@ -259,7 +259,7 @@ export default function LivePerformanceScreen({ navigation }: any) {
         {!!error && <Text style={s.error}>{error}</Text>}
 
         {loading || !data || !view ? (
-          <ActivityIndicator style={{ marginTop: 60 }} color="#024BAB" />
+          <Skeleton variant="dashboard" rows={3} />
         ) : (
           <>
             {/* three status boxes */}

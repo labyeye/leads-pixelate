@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Check, Loader2 } from "lucide-react";
+import { Search, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { tasksAPI, type TaskLibraryItem } from "@/services/api";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type Lib = Awaited<ReturnType<typeof tasksAPI.getLibrary>>["data"];
 let cache: Promise<Lib> | null = null;
@@ -40,7 +41,7 @@ export function TemplatePicker({ channel, selected, onPick }: { channel: "email"
   const cats = useMemo(() => ["All", ...Array.from(new Set((lib?.library || []).map((t) => t.category)))], [lib]);
   const list = (lib?.library || []).filter((t) => (cat === "All" || t.category === cat) && (t.name + t.category).toLowerCase().includes(q.toLowerCase()));
 
-  if (!lib) return <div className="py-8 text-center"><Loader2 className="w-5 h-5 animate-spin mx-auto text-[#024BAB]" /></div>;
+  if (!lib) return <ContentSkeleton rows={3} />;
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row gap-2">

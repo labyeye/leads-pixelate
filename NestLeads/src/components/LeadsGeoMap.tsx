@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { dashboardAPI } from '../services/api';
 import { CountUp } from './motion';
 import mapPaths from '../assets/mapPaths.json';
+import Skeleton from './Skeleton';
 
 type Row = { name: string; leads: number; won: number; rate: number };
 
@@ -83,9 +84,7 @@ export default function LeadsGeoMap({ width }: { width: number }) {
       </View>
 
       {loading ? (
-        <View style={{ height: 200, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={PRIMARY} />
-        </View>
+        <Skeleton />
       ) : (
         <>
           <Svg width={width} height={height} viewBox={`0 0 ${map.w} ${map.h}`}>

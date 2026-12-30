@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   Alert,
   ScrollView,
@@ -19,6 +18,7 @@ import { Selection, pickCampaign } from '../lib/autopilot';
 import AutopilotDashboardTab from './autopilot/AutopilotDashboardTab';
 import AutopilotSetupTab from './autopilot/AutopilotSetupTab';
 import AutopilotReportTab from './autopilot/AutopilotReportTab';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 type Tab = 'dashboard' | 'setup' | 'report';
@@ -174,7 +174,7 @@ export default function AutopilotScreen({ navigation }: any) {
           {error ? (
             <Text style={s.error}>{error}</Text>
           ) : (
-            <ActivityIndicator size="large" color={PRIMARY} />
+            <Skeleton />
           )}
         </View>
       ) : tab === 'dashboard' ? (
@@ -216,9 +216,7 @@ export default function AutopilotScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={s.center}>
-            <ActivityIndicator size="large" color={PRIMARY} />
-          </View>
+          <Skeleton />
         )
       ) : (
         <AutopilotReportTab overview={overview} selection={selection} />

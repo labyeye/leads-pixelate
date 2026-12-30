@@ -20,6 +20,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { whatsappAPI } from "@/services/api";
 import { quotationPdfBlob } from "@/lib/quotationPdf";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 export type Mapping = {
   position: number;
@@ -188,9 +189,7 @@ export function SendQuotationDialog({
         </DialogHeader>
 
         {loading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="w-6 h-6 animate-spin" />
-          </div>
+          <ContentSkeleton rows={3} />
         ) : senders.length === 0 ? (
           <p className="text-sm p-4 border-2 border-black">
             WhatsApp isn't connected yet.{" "}

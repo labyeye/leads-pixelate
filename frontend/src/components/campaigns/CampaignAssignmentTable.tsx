@@ -1,5 +1,6 @@
-import { RefreshCw, UserCheck } from "lucide-react";
+import { UserCheck } from "lucide-react";
 import { EmptyState } from "@/lib/metaAdsShared";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 export interface AssignableCampaignRow {
   key: string; // `${platform}:${id}` — unique across platforms
@@ -82,9 +83,7 @@ export function CampaignAssignmentTable({
             {loading ? (
               <tr>
                 <td colSpan={showPlatformColumn ? 7 : 6} className="py-16">
-                  <div className="flex justify-center">
-                    <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
-                  </div>
+                  <ContentSkeleton />
                 </td>
               </tr>
             ) : sorted.length === 0 ? (

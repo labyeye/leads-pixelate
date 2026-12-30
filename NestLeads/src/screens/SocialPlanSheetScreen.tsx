@@ -5,7 +5,6 @@ import {
   SectionList,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   RefreshControl,
   Alert,
@@ -23,6 +22,7 @@ import MediaUploadField from '../components/MediaUploadField';
 import FieldLabel from '../components/FieldLabel';
 import { socialAPI, socialPlanAPI, usersAPI } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 const PLATFORMS = ['instagram', 'facebook', 'linkedin', 'youtube'];
@@ -654,7 +654,7 @@ export default function SocialPlanSheetScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color={PRIMARY} />
+        <Skeleton />
       ) : (
         <SectionList
           sections={sections}

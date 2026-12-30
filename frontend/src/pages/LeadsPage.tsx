@@ -122,6 +122,7 @@ import {
   ExportFieldsDialog,
   type ExportField,
 } from "@/components/export/ExportFieldsDialog";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 
 const LEAD_EXPORT_FIELDS: ExportField[] = [
@@ -1742,9 +1743,7 @@ export default function LeadsPage() {
                     </p>
 
                     {loadingExecs ? (
-                      <div className="flex justify-center py-8">
-                        <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-                      </div>
+                      <ContentSkeleton rows={3} />
                     ) : (
                       <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
                         {salesExecs.map((exec) => (
@@ -2275,9 +2274,7 @@ export default function LeadsPage() {
                       )}
                     >
                       {loading ? (
-                        <div className="flex justify-center pt-8">
-                          <Loader2 className="w-5 h-5 animate-spin text-[#024BAB]" />
-                        </div>
+                        <ContentSkeleton rows={3} />
                       ) : colLeads.length === 0 ? (
                         <div className="text-center pt-10 text-[10px] font-medium uppercase tracking-widest text-black/30">
                           No leads
@@ -2672,10 +2669,7 @@ export default function LeadsPage() {
                         colSpan={visibleColumnCount}
                         className="text-center py-10"
                       >
-                        <Loader2 className="w-6 h-6 animate-spin mx-auto text-black" />
-                        <p className="text-sm text-black mt-2">
-                          Loading leads...
-                        </p>
+                        <ContentSkeleton />
                       </td>
                     </tr>
                   ) : filtered.length === 0 ? (

@@ -6,11 +6,11 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
 } from 'react-native';
 import { whatsappAPI } from '../services/api';
+import Skeleton from './Skeleton';
 
 const STATUS_COLOR: Record<string, string> = {
   SENT: '#64748b',
@@ -135,9 +135,7 @@ export default function WhatsAppMessageLog({ bottomInset }: { bottomInset: numbe
 
   if (loading)
     return (
-      <View style={s.center}>
-        <ActivityIndicator size="large" color="#024BAB" />
-      </View>
+      <Skeleton />
     );
 
   return (
@@ -179,7 +177,6 @@ export default function WhatsAppMessageLog({ bottomInset }: { bottomInset: numbe
 }
 
 const s = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   cards: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
   card: { flex: 1, borderWidth: 2, borderColor: '#000', backgroundColor: '#fff', padding: 8, alignItems: 'center' },
   cardValue: { fontSize: 20, fontWeight: '700' },

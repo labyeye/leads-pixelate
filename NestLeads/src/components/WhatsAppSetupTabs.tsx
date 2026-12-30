@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import Icon from './Icon';
 import { whatsappAPI } from '../services/api';
+import Skeleton from './Skeleton';
 
 const WEBHOOK_URL = 'https://leads-backend.pixelatenest.com/api/whatsapp/webhook';
 const when = (d?: string) =>
@@ -126,9 +127,7 @@ export function ConnectionTab({ canManage }: { canManage: boolean }) {
 
   if (loading)
     return (
-      <View style={s.center}>
-        <ActivityIndicator size="large" color="#024BAB" />
-      </View>
+      <Skeleton variant="form" />
     );
 
   const connected = !!status?.connected;
@@ -335,9 +334,7 @@ export function AnalyticsTab() {
 
   if (loading)
     return (
-      <View style={s.center}>
-        <ActivityIndicator size="large" color="#024BAB" />
-      </View>
+      <Skeleton variant="form" />
     );
 
   return (
@@ -384,7 +381,7 @@ export function AnalyticsTab() {
             {openId === c._id && (
               <View style={s.detail}>
                 {!detail ? (
-                  <ActivityIndicator color="#024BAB" />
+                  <Skeleton rows={3} flat />
                 ) : (
                   <>
                     {(detail.messages || []).map((m: any) => (
@@ -451,9 +448,7 @@ export function RepliesTab() {
 
   if (loading)
     return (
-      <View style={s.center}>
-        <ActivityIndicator size="large" color="#024BAB" />
-      </View>
+      <Skeleton variant="form" />
     );
   return (
     <ScrollView
@@ -484,7 +479,6 @@ export function RepliesTab() {
 const b = { borderWidth: 2, borderColor: '#000', borderRadius: 8 } as const;
 const s = StyleSheet.create({
   pad: { padding: 12, gap: 10, paddingBottom: 40 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, ...b },
   title: { fontSize: 14, fontWeight: '500', color: '#000' },
   sub: { fontSize: 12, color: '#64748b' },

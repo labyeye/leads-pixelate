@@ -56,6 +56,7 @@ import {
   getStatusColorClasses,
   getStatusLabel,
 } from "@/components/leads/statusConstants";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface TeamRow {
   _id: string;
@@ -736,9 +737,7 @@ export default function LivePerformancePage() {
         )}
 
         {!data || !view || !t ? (
-          <div className="py-24 flex justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-          </div>
+          <ContentSkeleton variant="dashboard" rows={3} />
         ) : (
           <>
             {/* Target modal */}

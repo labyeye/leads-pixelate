@@ -22,6 +22,7 @@ import ScreenHeader from '../components/ScreenHeader';
 
 import { socialAPI, uploadFile } from '../services/api';
 import { checkMedia, MediaRule } from '../utils/mediaCheck';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 const ORANGE = '#FF751F';
@@ -682,9 +683,7 @@ export default function CreatePostScreen({ navigation }: any) {
       </Text>
 
       {loadingAccounts ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator color={PRIMARY} />
-        </View>
+        <Skeleton variant="form" />
       ) : accounts.length === 0 ? (
         <View style={styles.emptyBox}>
           <Icon name="link-outline" size={40} color="#e2e8f0" />
@@ -1239,8 +1238,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   dtConfirmText: { fontSize: 12, fontWeight: '500', color: '#fff' },
-
-  centerBox: { paddingTop: 40, alignItems: 'center' },
   emptyBox: {
     alignItems: 'center',
     paddingTop: 40,

@@ -32,6 +32,7 @@ import {
   usePeriodFilter,
   PeriodFilterBar,
 } from "@/lib/metaAdsShared";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const STATUS_COLORS: Record<string, string> = {
   Active: "#A3E635",
@@ -262,10 +263,7 @@ export default function FacebookDashboardPage() {
               ) : (
                 <div className="flex flex-col items-center justify-center h-40 text-muted-foreground text-sm font-medium text-center gap-1 px-4">
                   {loading ? (
-                    <>
-                      <span className="w-6 h-6 rounded-full border-2 border-[#024BAB] border-t-transparent animate-spin" />
-                      <span>Loading campaigns…</span>
-                    </>
+                    <ContentSkeleton rows={3} />
                   ) : (
                     <span>No campaign data yet</span>
                   )}
@@ -351,10 +349,7 @@ export default function FacebookDashboardPage() {
               ) : (
                 <div className="flex flex-col items-center justify-center h-40 text-muted-foreground text-sm font-medium text-center gap-1 px-4">
                   {loading ? (
-                    <>
-                      <span className="w-6 h-6 rounded-full border-2 border-[#024BAB] border-t-transparent animate-spin" />
-                      <span>Loading campaigns…</span>
-                    </>
+                    <ContentSkeleton rows={3} />
                   ) : (
                     <span>No campaign data yet</span>
                   )}

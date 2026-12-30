@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Facebook, Instagram, Loader2, Trash2 } from "lucide-react";
+import { Facebook, Instagram, Trash2 } from "lucide-react";
 import { socialAPI } from "@/services/api";
 import { LinkedInIcon } from "@/components/icons/LinkedInIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReviewActions } from "@/components/social/autopilot/ReviewActions";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Post {
   _id: string;
@@ -123,9 +124,7 @@ export function AutopilotPosts({
 
   if (!posts) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
+      <ContentSkeleton />
     );
   }
 

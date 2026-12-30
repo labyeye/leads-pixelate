@@ -62,6 +62,7 @@ import {
 import { format } from "date-fns";
 import { PERF_VARS } from "@/config/whatsappTemplateLibrary";
 import { TemplateLibraryDialog } from "@/components/whatsapp/TemplateLibraryDialog";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Template {
   _id: string;
@@ -465,9 +466,7 @@ function TemplatesTab({ toast }: { toast: any }) {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton />
       ) : templates.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
           <MessageSquare className="w-10 h-10 text-muted-foreground/30" />
@@ -1131,9 +1130,7 @@ function AnalyticsTab({ toast }: { toast: any }) {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton />
       ) : campaigns.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
           <BarChart3 className="w-10 h-10 text-muted-foreground/30" />
@@ -1271,9 +1268,7 @@ function AnalyticsTab({ toast }: { toast: any }) {
                 {isOpen && (
                   <div className="border-t border-border bg-muted/20 px-5 py-4">
                     {loadingDetail ? (
-                      <div className="flex justify-center py-4">
-                        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                      </div>
+                      <ContentSkeleton rows={3} />
                     ) : detail ? (
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
@@ -1406,9 +1401,7 @@ function RepliesTab({ toast }: { toast: any }) {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton />
       ) : replies.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
           <MessageCircle className="w-10 h-10 text-muted-foreground/30" />
@@ -1518,7 +1511,7 @@ function AutomationsCard({ toast }: { toast: any }) {
         order, as listed next to each message.
       </p>
       {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+        <ContentSkeleton rows={3} />
       ) : (
         <div className="space-y-3">
           {rows.map((r) => (
@@ -1766,9 +1759,7 @@ function ConnectionTab({ toast }: { toast: any }) {
       <AutomationsCard toast={toast} />
 
       {loading ? (
-        <div className="flex justify-center py-8">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton rows={3} />
       ) : (
         <>
           {}

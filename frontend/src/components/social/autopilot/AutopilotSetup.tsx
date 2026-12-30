@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandSection } from "./BrandSection";
 import { CampaignSettings } from "./CampaignSettings";
 import { useCampaigns } from "./CampaignContext";
 import { OnboardingWizard } from "./OnboardingWizard";
 import { useAutopilot } from "./useAutopilot";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 // Setup of ONE campaign: a new campaign is walked through brand intro, accounts, references and
 // competitors, scan, logos and schedule; after that this page holds its settings, brand profile,
@@ -27,9 +28,7 @@ function SetupBody({ campaignId, toast }: { campaignId: string; toast: any }) {
 
   if (!status || wizard === null) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
+      <ContentSkeleton variant="form" />
     );
   }
   if (wizard) {

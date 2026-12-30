@@ -3,6 +3,7 @@ import { meetingsAPI } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const BOX = "border-2 border-black bg-white p-4 space-y-3";
@@ -55,7 +56,7 @@ export function MeetingSetup() {
     }
   };
 
-  if (!data || !form) return <p className="text-sm">Loading…</p>;
+  if (!data || !form) return <ContentSkeleton rows={3} />;
   const set = (k: string, v: any) => setForm({ ...form, [k]: v });
 
   return (

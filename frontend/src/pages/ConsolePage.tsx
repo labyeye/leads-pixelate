@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Log {
   _id: string;
@@ -442,23 +443,7 @@ export default function ConsolePage() {
         {}
         <div className="flex-1 overflow-y-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-20 gap-3">
-              <div
-                className="w-2 h-2 bg-black animate-bounce"
-                style={{ animationDelay: "0ms" }}
-              />
-              <div
-                className="w-2 h-2 bg-black animate-bounce"
-                style={{ animationDelay: "150ms" }}
-              />
-              <div
-                className="w-2 h-2 bg-black animate-bounce"
-                style={{ animationDelay: "300ms" }}
-              />
-              <span className="text-xs font-mono text-muted-foreground ml-2">
-                LOADING LOGS...
-              </span>
-            </div>
+            <ContentSkeleton />
           ) : logs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <Terminal className="w-12 h-12 text-gray-300" />

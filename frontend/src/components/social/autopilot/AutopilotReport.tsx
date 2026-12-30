@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 import { ActivityChart, RangePicker, StatusDonut } from "./AutopilotCharts";
 import { useCampaigns } from "./CampaignContext";
 import { useAutopilotStats, type RangeDays } from "./useAutopilotStats";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const platformLabel: Record<string, string> = {
   instagram: "Instagram",
@@ -46,9 +46,7 @@ export function AutopilotReport() {
     return error ? (
       <p className="text-sm text-red-600">{error}</p>
     ) : (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
+      <ContentSkeleton variant="dashboard" rows={3} />
     );
   }
 

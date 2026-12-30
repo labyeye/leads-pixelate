@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   RefreshControl,
   Alert,
@@ -21,6 +20,7 @@ import ExportFieldsDialog, {
   type ExportField,
 } from '../components/ExportFieldsDialog';
 import { CountText } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -446,9 +446,7 @@ export default function QuotationsScreen({ navigation }: any) {
       <View style={styles.thinDivider} />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={filtered}
@@ -571,7 +569,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   summaryChipCount: { fontSize: 13, fontWeight: '500' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 12, gap: 10 },
   card: {
     backgroundColor: '#fff',

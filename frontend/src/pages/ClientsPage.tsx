@@ -96,6 +96,7 @@ import { useState, useEffect } from "react";
 import { clientsAPI } from "@/services/api";
 import { useNotify } from "@/components/ui/Notification";
 import { usePermission } from "@/hooks/usePermission";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^[6-9]\d{9}$/;
@@ -577,10 +578,7 @@ export default function ClientsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={5} className="text-center py-14">
-                    <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#024BAB]" />
-                    <p className="text-xs font-medium uppercase tracking-widest text-black/30 mt-2">
-                      Loading...
-                    </p>
+                    <ContentSkeleton />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (

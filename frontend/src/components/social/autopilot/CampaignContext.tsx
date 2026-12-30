@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 export type Selection = string | "all" | null; // a campaign id, every campaign, or none exist yet
 
@@ -154,7 +155,7 @@ export function CampaignProvider({
         {error ? (
           <p className="text-sm text-red-600">{error}</p>
         ) : (
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <ContentSkeleton rows={3} />
         )}
       </div>
     );

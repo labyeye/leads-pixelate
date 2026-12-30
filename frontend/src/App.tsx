@@ -100,6 +100,7 @@ import NotFound from "./pages/NotFound";
 import { NotificationProvider } from "@/components/ui/Notification";
 import logonest from "@/assets/images/Logo.png";
 import RefundNotice from "@/components/RefundNotice";
+import { AppShellSkeleton } from "@/components/ui/content-skeleton";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -148,7 +149,9 @@ function AppRoutes() {
   const isPaid = isAuthenticated && tenant && tenant.plan !== "trial";
 
   return (
-    <Suspense fallback={<LoadingScreen />}>
+    <Suspense
+      fallback={isAuthenticated ? <AppShellSkeleton /> : <LoadingScreen />}
+    >
       <Routes>
         <Route
           path="/login"

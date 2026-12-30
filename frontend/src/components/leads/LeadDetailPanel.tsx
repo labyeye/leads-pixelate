@@ -72,6 +72,7 @@ import { VaultDocPicker } from "../documents/VaultDocPicker";
 import { StatusHistoryTimeline } from "./StatusHistoryTimeline";
 import { WhatsAppIcon } from "../icons/WhatsAppIcon";
 import { ManualCallDialog } from "./ManualCallDialog";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const VARIABLE_FIELDS = [
   { value: "name", label: "Contact Name" },
@@ -663,9 +664,7 @@ function WhatsAppSendDialog({
         </DialogHeader>
 
         {loadingInit ? (
-          <div className="flex justify-center py-6">
-            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-          </div>
+          <ContentSkeleton rows={3} />
         ) : (
           <div className="space-y-4 py-1">
             <p className="text-xs text-muted-foreground">

@@ -5,7 +5,6 @@ import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Loader2,
   Search,
   RefreshCw,
   Send,
@@ -22,6 +21,7 @@ import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import WhatsAppMessageLog from "@/components/whatsapp/WhatsAppMessageLog";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Campaign {
   _id: string;
@@ -216,9 +216,7 @@ export default function WhatsAppLogsPage() {
           {}
           <div className="px-6 pb-6 space-y-3">
             {loading ? (
-              <div className="flex justify-center py-16">
-                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-              </div>
+              <ContentSkeleton />
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
                 <FontAwesomeIcon
@@ -398,9 +396,7 @@ export default function WhatsAppLogsPage() {
                     {isOpen && (
                       <div className="border-t-2 border-black bg-gray-50 px-5 py-4">
                         {loadingDetail ? (
-                          <div className="flex justify-center py-4">
-                            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                          </div>
+                          <ContentSkeleton rows={3} />
                         ) : detail ? (
                           <div className="overflow-x-auto">
                             {(detail.template?.bodyText ||

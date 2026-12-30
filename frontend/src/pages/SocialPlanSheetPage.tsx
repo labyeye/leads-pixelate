@@ -29,6 +29,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { socialAPI, socialPlanAPI, usersAPI } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type PlanStatus =
   | "PLANNED"
@@ -317,7 +318,7 @@ export default function SocialPlanSheetPage() {
               {loading ? (
                 <tr>
                   <td colSpan={18} className="py-16 text-center text-muted-foreground">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                    <ContentSkeleton />
                   </td>
                 </tr>
               ) : rows.length === 0 ? (

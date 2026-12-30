@@ -9,7 +9,6 @@ import {
   Modal,
   StyleSheet,
   StatusBar,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +18,7 @@ import { AnimatedValue } from '../components/motion';
 import { useAuth } from '../contexts/AuthContext';
 import { funnelsAPI, usersAPI, whatsappAPI } from '../services/api';
 import { ALL_STATUSES } from '../constants/statusConstants';
+import Skeleton from '../components/Skeleton';
 
 const BLUE = '#024BAB';
 const SOURCES = ['IndiaMART', 'TradeIndia', 'Justdial', 'Website', 'Manual', 'Facebook', 'Instagram', 'Meta', 'Google Ads', 'LinkedIn'];
@@ -377,7 +377,7 @@ export default function FunnelsScreen({ navigation }: any) {
       {Header}
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 60 }} color={BLUE} />
+        <Skeleton />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
           <Text style={s.intro}>
@@ -811,7 +811,7 @@ export default function FunnelsScreen({ navigation }: any) {
           </View>
           <View style={s.divider} />
           {!activity?.rows ? (
-            <ActivityIndicator style={{ marginTop: 40 }} color={BLUE} />
+            <Skeleton />
           ) : (
             <ScrollView contentContainerStyle={{ padding: 14 }}>
               {activity.rows.length === 0 && <Text style={s.muted}>Nothing has run yet.</Text>}

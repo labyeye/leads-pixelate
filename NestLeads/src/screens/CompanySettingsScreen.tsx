@@ -28,6 +28,7 @@ import {
   setLeadQuickPicks,
 } from '../constants/statusConstants';
 import { launchImageLibrary } from 'react-native-image-picker';
+import Skeleton from '../components/Skeleton';
 
 const BLUE = '#024BAB';
 const TAG_SWATCHES = [
@@ -167,7 +168,7 @@ export default function CompanySettingsScreen({ navigation }: any) {
     <View style={[s.container, { paddingTop: insets.top }]}>
       <ScreenHeader icon="business-outline" title="Company Settings" onBack={() => navigation.goBack()} />
       {!form ? (
-        <ActivityIndicator style={{ marginTop: 60 }} color={BLUE} />
+        <Skeleton variant="form" />
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">

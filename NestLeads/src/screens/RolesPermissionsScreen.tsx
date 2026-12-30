@@ -16,6 +16,7 @@ import Icon from '../components/Icon';
 import ScreenHeader from '../components/ScreenHeader';
 import { rolesAPI, settingsAPI } from '../services/api';
 import FieldLabel from '../components/FieldLabel';
+import Skeleton from '../components/Skeleton';
 
 // Admin-only. Two parts, matching the web Settings page:
 //  • Roles: named labels a tenant maps onto one of four permission tiers.
@@ -357,9 +358,7 @@ export default function RolesPermissionsScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={s.center}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton />
       ) : tab === 'roles' ? (
         <ScrollView
           contentContainerStyle={{
@@ -586,7 +585,6 @@ const s = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#000',
   },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   hint: { fontSize: 12, color: '#64748b', marginTop: 4 },
   empty: {
     textAlign: 'center',

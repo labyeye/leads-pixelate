@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   Alert,
   RefreshControl,
@@ -19,6 +18,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import WhatsAppLogo from '../components/WhatsAppLogo';
 import { whatsappAPI } from '../services/api';
 import { navigateToLead } from '../navigation/navigationRef';
+import Skeleton from '../components/Skeleton';
 
 const DAY = 24 * 60 * 60 * 1000;
 const timeOf = (d?: string) =>
@@ -189,9 +189,7 @@ export default function WhatsAppInboxScreen({ navigation }: any) {
         style={s.search}
       />
       {loading ? (
-        <View style={s.center}>
-          <ActivityIndicator size="large" color="#25D366" />
-        </View>
+        <Skeleton />
       ) : conversations.length === 0 ? (
         <View style={s.center}>
           <WhatsAppLogo size={40} />

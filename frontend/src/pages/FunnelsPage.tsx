@@ -28,6 +28,7 @@ import { funnelsAPI, usersAPI, whatsappAPI } from "@/services/api";
 import { ALL_STATUSES } from "@/components/leads/statusConstants";
 import { mappingFromNotes } from "@/config/whatsappTemplateLibrary";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Step {
   delayValue: string;
@@ -417,9 +418,7 @@ export default function FunnelsPage() {
         )}
 
         {loading ? (
-          <div className="py-20 flex justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-          </div>
+          <ContentSkeleton />
         ) : funnels.length === 0 ? (
           <div className="border-2 border-dashed border-black/40 p-10 text-center">
             <Workflow className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
@@ -924,7 +923,7 @@ export default function FunnelsPage() {
             <DialogTitle>{activity?.funnel.name} · recent messages</DialogTitle>
           </DialogHeader>
           {!activity?.rows ? (
-            <Loader2 className="w-5 h-5 animate-spin mx-auto my-6" />
+            <ContentSkeleton rows={3} />
           ) : activity.rows.length === 0 ? (
             <p className="text-sm text-muted-foreground py-6 text-center">Nothing has run yet.</p>
           ) : (

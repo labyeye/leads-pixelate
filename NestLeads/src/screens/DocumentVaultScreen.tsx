@@ -22,6 +22,7 @@ import Icon from '../components/Icon';
 import ScreenHeader from '../components/ScreenHeader';
 import { documentFileUrl, documentsAPI, VaultDocument } from '../services/api';
 import FieldLabel from '../components/FieldLabel';
+import Skeleton from '../components/Skeleton';
 
 const CATEGORIES: { key: string; label: string }[] = [
   { key: 'brochure', label: 'Brochure' },
@@ -159,9 +160,7 @@ export default function DocumentVaultScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={s.center}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={shown}
@@ -261,7 +260,6 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#fff', ...border },
   chipOn: { backgroundColor: '#024BAB' },
   chipText: { fontSize: 12, fontWeight: '500', color: '#000' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', paddingTop: 60, gap: 6 },
   emptyTitle: { fontSize: 16, fontWeight: '500', color: '#000' },
   emptySub: { fontSize: 13, color: '#64748b', textAlign: 'center', paddingHorizontal: 30 },

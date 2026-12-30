@@ -1,5 +1,6 @@
 import { Loader2, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 // Small pieces shared by the Inventory pages (vendors, price books, orders, invoices),
 // styled like the Products page.
@@ -122,7 +123,7 @@ export function DataTable({
             {loading ? (
               <tr>
                 <td colSpan={heads.length} className="text-center py-10">
-                  <Loader2 className="w-5 h-5 animate-spin inline text-gray-500" />
+                  <ContentSkeleton />
                 </td>
               </tr>
             ) : empty ? (

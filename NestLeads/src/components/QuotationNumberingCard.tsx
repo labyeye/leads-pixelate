@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { settingsAPI } from '../services/api';
+import Skeleton from './Skeleton';
 
 // Owner sets the quotation number pattern (same rules as web Settings > Numbering,
 // backend/utils/docNumber.js). The server rejects anyone who isn't the account owner.
@@ -67,7 +68,7 @@ export default function QuotationNumberingCard() {
     }
   };
 
-  if (loading) return <ActivityIndicator color="#024BAB" />;
+  if (loading) return <Skeleton rows={3} flat />;
   return (
     <View style={s.card}>
       <Text style={s.title}>Quotation number</Text>

@@ -12,6 +12,7 @@ import { emailAPI, LeadEmail } from "@/services/api";
 import { Mail, Send, Loader2, LogOut, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface EmailDialogProps {
   open: boolean;
@@ -154,9 +155,7 @@ export function EmailDialog({ open, onClose, lead, toast }: EmailDialogProps) {
         </DialogHeader>
 
         {checkingStatus ? (
-          <div className="flex-1 flex items-center justify-center py-16">
-            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-          </div>
+          <ContentSkeleton className="flex-1" />
         ) : !connected ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -224,9 +223,7 @@ export function EmailDialog({ open, onClose, lead, toast }: EmailDialogProps) {
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {loadingThread ? (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                </div>
+                <ContentSkeleton rows={3} />
               ) : thread.length === 0 ? (
                 <p className="text-xs text-center text-muted-foreground py-8">
                   No emails with this lead yet — send the first one below.

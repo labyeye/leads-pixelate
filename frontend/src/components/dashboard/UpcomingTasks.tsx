@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { tasksAPI, type TaskItem } from "@/services/api";
 import { Chip } from "@/components/tasks/taskUi";
 import { fmtDue, isOverdue, priorityOf, statusOf } from "@/components/tasks/taskMeta";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 /** Dashboard panel: the open tasks that need attention first (overdue, then soonest due). */
 export function UpcomingTasks({ className }: { className?: string }) {
@@ -25,7 +26,7 @@ export function UpcomingTasks({ className }: { className?: string }) {
         <Link to="/tasks" className="text-xs font-medium border-2 border-white px-2 py-0.5 hover:bg-white hover:text-[#024BAB] transition-colors">View all →</Link>
       </div>
       <div className="p-3 space-y-2 flex-1">
-        {tasks === null && <p className="text-xs text-black/40 py-6 text-center">Loading...</p>}
+        {tasks === null && <ContentSkeleton rows={3} />}
         {tasks && rows.length === 0 && <p className="text-sm text-black/40 py-8 text-center">Nothing pending. Nice work!</p>}
         {rows.map((t, i) => (
           <Link key={t._id} to={`/tasks?open=${t._id}`} style={{ animationDelay: `${i * 50}ms` }} className="nb-rise flex items-center gap-3 border-2 border-black/20 px-3 py-2 hover:border-black hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#000] transition-all">

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
 import {
-  Loader2,
   Search,
   RefreshCw,
   Send,
@@ -14,6 +13,7 @@ import { whatsappAPI } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const STATUS_STYLE: Record<string, string> = {
   SENT: "bg-gray-100 text-gray-700",
@@ -159,7 +159,7 @@ export default function WhatsAppMessageLog() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={7} className="py-12 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /></td></tr>
+              <tr><td colSpan={7} className="py-12 text-center"><ContentSkeleton /></td></tr>
             ) : !data?.data?.length ? (
               <tr><td colSpan={7} className="py-12 text-center text-muted-foreground">No messages found.</td></tr>
             ) : (

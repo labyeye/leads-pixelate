@@ -23,6 +23,7 @@ import PhoneInput from '../components/PhoneInput';
 import { Passkey } from 'react-native-passkey';
 import PasswordChecklist from '../components/PasswordChecklist';
 import { passwordOk } from '../utils/passwordRules';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -258,7 +259,7 @@ function PasskeyTab() {
         screen lock — no password to type or remember.
       </Text>
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 12 }} color="#024BAB" />
+        <Skeleton rows={3} flat />
       ) : (
         list.map(p => (
           <View key={p._id} style={styles.passkeyRow}>
@@ -370,7 +371,7 @@ function DevicesTab() {
     ]);
 
   if (loading)
-    return <ActivityIndicator style={{ margin: 8 }} color="#024BAB" />;
+    return <Skeleton rows={3} flat />;
 
   return (
     <View style={styles.panel}>

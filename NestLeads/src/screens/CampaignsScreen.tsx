@@ -5,7 +5,6 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   RefreshControl,
   Alert,
@@ -16,6 +15,7 @@ import ScreenHeader from '../components/ScreenHeader';
 
 import { campaignsAPI } from '../services/api';
 import { CountText } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const NB_SHADOW = {
   shadowColor: '#000',
@@ -319,9 +319,7 @@ export default function CampaignsScreen({ navigation }: any) {
       <View style={styles.thinDivider} />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#024BAB" />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={campaigns}
@@ -398,7 +396,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textTransform: 'uppercase',
   },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 12, gap: 10 },
   card: {
     backgroundColor: '#fff',

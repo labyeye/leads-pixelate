@@ -32,6 +32,7 @@ import {
   type DeliveryFilter,
 } from '../lib/metaAdsShared';
 import { CountText } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const FB_COLOR = '#1877F2';
 const NB_SHADOW = {
@@ -239,9 +240,7 @@ export default function FacebookAdsListScreen({ navigation }: any) {
       </View>
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={FB_COLOR} />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={filtered}
@@ -621,7 +620,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
   },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 12, gap: 10 },
   emptyText: {
     textAlign: 'center',

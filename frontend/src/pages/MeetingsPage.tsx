@@ -7,6 +7,7 @@ import { MeetingCard } from "@/components/meetings/MeetingCard";
 import { MeetingSetup } from "@/components/meetings/MeetingSetup";
 import { dayKey, timeText } from "@/components/meetings/BookMeetingDialog";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 export default function MeetingsPage() {
   const [params, setParams] = useSearchParams();
@@ -16,6 +17,7 @@ export default function MeetingsPage() {
   const [list, setList] = useState<any[]>([]);
   const [error, setError] = useState("");
 
+  const [loading, setLoading] = useState(true);
   const load = useCallback(() => {
     const to = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59);
     meetingsAPI
@@ -24,9 +26,13 @@ export default function MeetingsPage() {
         setList(r.data);
         setError("");
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
   }, [month]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    setLoading(true);
+    load();
+  }, [load]);
 
   const byDay: Record<string, any[]> = {};
   list.forEach((m) => (byDay[dayKey(new Date(m.start))] ||= []).push(m));
@@ -96,7 +102,8 @@ export default function MeetingsPage() {
                 {new Date(`${day}T00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
               </p>
               {error && <p className="text-sm text-red-600">{error}</p>}
-              {!(byDay[day] || []).length && <p className="text-sm text-muted-foreground">No meetings. Book one from a lead.</p>}
+              {loading && <ContentSkeleton rows={3} />}
+              {!loading && !(byDay[day] || []).length && <p className="text-sm text-muted-foreground">No meetings. Book one from a lead.</p>}
               {(byDay[day] || []).map((m) => (
                 <MeetingCard key={m._id} meeting={m} onChange={load} />
               ))}

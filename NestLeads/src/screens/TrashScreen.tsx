@@ -6,7 +6,6 @@ import {
   FlatList,
   StyleSheet,
   StatusBar,
-  ActivityIndicator,
   RefreshControl,
   Alert,
 } from 'react-native';
@@ -16,6 +15,7 @@ import ScreenHeader from '../components/ScreenHeader';
 
 import { useAuth } from '../contexts/AuthContext';
 import { trashAPI } from '../services/api';
+import Skeleton from '../components/Skeleton';
 
 export default function TrashScreen({ navigation }: any) {
   const insets = useSafeAreaInsets();
@@ -78,9 +78,7 @@ export default function TrashScreen({ navigation }: any) {
           <Text style={styles.muted}>Admins only</Text>
         </View>
       ) : loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#22c55e" />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={items}

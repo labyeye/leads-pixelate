@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from './Icon';
 import { emailAPI } from '../services/api';
+import Skeleton from './Skeleton';
 
 const BLUE = '#024BAB';
 
@@ -142,7 +143,7 @@ export default function EmailModal({ lead, onClose }: { lead: any | null; onClos
           <View style={s.divider} />
 
           {connected === null ? (
-            <ActivityIndicator style={{ marginTop: 40 }} color={BLUE} />
+            <Skeleton />
           ) : !connected ? (
             <View style={{ padding: 20, gap: 12 }}>
               <Text style={s.text}>Connect your Gmail to send emails to leads and keep the thread here.</Text>

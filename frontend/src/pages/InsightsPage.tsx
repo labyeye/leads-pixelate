@@ -30,6 +30,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { dashboardAPI, settingsAPI } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const BLUE = "#024BAB";
 const GREEN = "#00C48C";
@@ -308,9 +309,7 @@ export default function InsightsPage({ embedded = false }: { embedded?: boolean 
         </div>
 
         {loading || !d ? (
-          <div className="py-24 flex justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-          </div>
+          <ContentSkeleton variant="dashboard" rows={3} />
         ) : (
           <div className="grid grid-cols-12 gap-3">
             <Section title="Goal & growth" />

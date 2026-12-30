@@ -53,7 +53,6 @@ import {
   Phone,
   FileText,
 } from "lucide-react";
-import nestleadslogosmall from "../../public/favicon.png";
 import logoIndiamart from "../assets/images/logos/indiamart.png";
 import logoFacebook from "../assets/images/logos/facebook.png";
 import logoInstagram from "../assets/images/logos/instagram.webp";
@@ -61,6 +60,7 @@ import logoMeta from "../assets/images/logos/meta.png";
 import logoLinkedin from "../assets/images/logos/linkedIn.webp";
 import logoJustdial from "../assets/images/logos/justdial.webp";
 import logoTradeindia from "../assets/images/logos/tradeindia.webp";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 type Period = "today" | "week" | "month";
 
@@ -743,13 +743,7 @@ export default function DashboardPage() {
   if (loading || !data) {
     return (
       <AppLayout title="Dashboard">
-        <div className="flex h-[80vh] items-center justify-center">
-          <img
-            src={nestleadslogosmall}
-            alt="NestLeads"
-            className="hidden items-center justify-center w-10 h-10 shrink-0 animate-bounce"
-          />
-        </div>
+        <ContentSkeleton variant="dashboard" rows={3} />
       </AppLayout>
     );
   }

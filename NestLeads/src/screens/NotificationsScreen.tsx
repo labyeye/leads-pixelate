@@ -6,7 +6,6 @@ import {
   FlatList,
   StyleSheet,
   StatusBar,
-  ActivityIndicator,
   RefreshControl,
   Alert,
 } from 'react-native';
@@ -17,6 +16,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import { notificationsAPI, AppNotification, celebrationsAPI } from '../services/api';
 import UserAvatar from '../components/UserAvatar';
 import { navigateFromNotification } from '../navigation/navigationRef';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 
@@ -118,9 +118,7 @@ export default function NotificationsScreen({ navigation }: any) {
       />
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={PRIMARY} />
-        </View>
+        <Skeleton />
       ) : (
         <FlatList
           data={items}

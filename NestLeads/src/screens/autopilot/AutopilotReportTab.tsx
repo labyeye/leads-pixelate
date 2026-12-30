@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   RefreshControl,
-  ActivityIndicator,
   Dimensions,
   StyleSheet,
 } from 'react-native';
@@ -27,6 +26,7 @@ import {
   SectionTitle,
 } from '../../components/autopilot/ui';
 import { CountText } from '../../components/motion';
+import Skeleton from '../../components/Skeleton';
 
 const CHART_WIDTH = Dimensions.get('window').width - 32 - 28 - 40;
 const PLATFORM: Record<string, string> = {
@@ -124,7 +124,7 @@ export default function AutopilotReportTab({
         error ? (
           <Text style={s.error}>{error}</Text>
         ) : (
-          <ActivityIndicator color="#024BAB" style={{ marginVertical: 30 }} />
+          <Skeleton variant="dashboard" rows={3} />
         )
       ) : (
         <>

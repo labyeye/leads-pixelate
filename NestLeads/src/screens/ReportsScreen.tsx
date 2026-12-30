@@ -34,6 +34,7 @@ import {
 } from '../constants/statusConstants';
 import { shareCSV } from '../lib/csvExport';
 import { CountText } from '../components/motion';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 const SECONDARY = '#FF751F';
@@ -1940,9 +1941,7 @@ export default function ReportsScreen({ navigation }: any) {
       )}
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={PRIMARY} />
-        </View>
+        <Skeleton variant="dashboard" rows={3} />
       ) : view === 'catalog' ? (
         renderCatalog()
       ) : (
@@ -1974,7 +1973,6 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 20, fontWeight: '500', color: '#000' },
   headerSub: { fontSize: 11, color: '#64748b', fontWeight: '500' },
   divider: { height: 2, backgroundColor: '#000' },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
   tabBar: { backgroundColor: '#fff', maxHeight: 52 },
   tabBarContent: { paddingHorizontal: 12, paddingVertical: 8, gap: 6 },

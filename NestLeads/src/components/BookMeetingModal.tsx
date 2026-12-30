@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, Switch, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, Switch, Alert, StyleSheet } from 'react-native';
 import { meetingsAPI } from '../services/api';
 import DateTimeField from './DateTimeField';
 import Icon from './Icon';
+import Skeleton from './Skeleton';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -120,7 +121,7 @@ export default function BookMeetingModal({
                 </View>
                 <Text style={s.label}>Free slots</Text>
                 {!slots ? (
-                  <ActivityIndicator color="#024BAB" />
+                  <Skeleton rows={3} flat />
                 ) : !slots.length ? (
                   <Text style={s.text}>No free slots on this day.</Text>
                 ) : (

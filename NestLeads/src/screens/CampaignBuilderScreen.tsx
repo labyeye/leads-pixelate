@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader';
 import { campaignsAPI, whatsappAPI } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import Skeleton from '../components/Skeleton';
 
 const BLUE = '#024BAB';
 const ORANGE = '#FF751F';
@@ -154,7 +155,7 @@ export default function CampaignBuilderScreen({ navigation, route }: any) {
     <View style={[s.container, { paddingTop: insets.top }]}>
       <ScreenHeader icon="megaphone-outline" title={editId ? 'Edit Campaign' : 'New Campaign'} onBack={() => navigation.goBack()} />
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 60 }} color={BLUE} />
+        <Skeleton variant="form" />
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled">
@@ -197,7 +198,7 @@ export default function CampaignBuilderScreen({ navigation, route }: any) {
               )}
               <View style={s.audienceBox}>
                 {audienceLoading ? (
-                  <ActivityIndicator color={BLUE} />
+                  <Skeleton rows={3} flat />
                 ) : (
                   <>
                     <Text style={s.audienceNum}>{audience?.count ?? 0}</Text>

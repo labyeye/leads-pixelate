@@ -7,7 +7,6 @@ import {
   Phone,
   MessageCircle,
   AlertCircle,
-  Loader2,
   ChevronLeft,
   ChevronRight,
   Filter,
@@ -31,6 +30,7 @@ import {
   getStatusColorClasses,
 } from "@/components/leads/statusConstants";
 import { DateLeadModal } from "@/components/leads/DateLeadModal";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 // Parse a DB date string to a local-midnight Date to avoid UTC-offset day shifts
 const toLocalDate = (dateStr: string): Date => {
@@ -273,9 +273,7 @@ export default function FollowupCalendarPage() {
             </div>
 
             {loading ? (
-              <div className="flex items-center justify-center h-full">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
+              <ContentSkeleton />
             ) : (
               <div className="flex-1 flex flex-col overflow-y-auto">
                 {}

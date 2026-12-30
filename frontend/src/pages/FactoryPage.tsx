@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { StatCard as UiStatCard } from "@/components/ui/StatCard";
 import type { LucideIcon } from "lucide-react";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface Reel {
   _id: string;
@@ -444,10 +445,7 @@ export default function FactoryPage() {
                   {reelsLoading ? (
                     <tr>
                       <td colSpan={6} className="text-center py-12">
-                        <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground mt-2">
-                          Loading inventory...
-                        </p>
+                        <ContentSkeleton />
                       </td>
                     </tr>
                   ) : reels.length === 0 ? (
@@ -683,10 +681,7 @@ export default function FactoryPage() {
                     {logsLoading ? (
                       <tr>
                         <td colSpan={8} className="text-center py-12">
-                          <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" />
-                          <p className="text-sm text-muted-foreground mt-2">
-                            Loading logs...
-                          </p>
+                          <ContentSkeleton />
                         </td>
                       </tr>
                     ) : logs.length === 0 ? (
@@ -849,7 +844,7 @@ export default function FactoryPage() {
 
           {reportsLoading && (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              <ContentSkeleton rows={3} />
               <span className="ml-2 text-sm text-muted-foreground">
                 Generating report...
               </span>

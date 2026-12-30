@@ -8,6 +8,7 @@ import { usePermission } from "@/hooks/usePermission";
 import { tasksAPI } from "@/services/api";
 import { Label, Pick } from "@/components/tasks/taskUi";
 import { TemplatePicker, useTaskLibrary } from "@/components/tasks/TemplatePicker";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 export default function TaskWhatsappSetupPage() {
   const notify = useNotify();
@@ -42,7 +43,7 @@ export default function TaskWhatsappSetupPage() {
             </div>
             <div className="p-5 space-y-3">
               {!info ? (
-                <Loader2 className="w-5 h-5 animate-spin text-[#25D366]" />
+                <ContentSkeleton rows={3} />
               ) : info.connected ? (
                 <>
                   <p className="flex items-center gap-2 text-sm font-medium text-[#16a34a]"><CheckCircle2 className="w-4 h-4" /> Connected. Task alerts use your WhatsApp Business account.</p>

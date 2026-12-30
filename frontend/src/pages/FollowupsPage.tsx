@@ -35,6 +35,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 // Parse a DB date string to a local-midnight Date to avoid UTC-offset day shifts
 const toLocalDate = (dateStr: string): Date => {
@@ -307,9 +308,7 @@ export default function FollowupsPage() {
           </div>
 
           {loading ? (
-            <div className="flex justify-center items-center py-20">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            </div>
+            <ContentSkeleton />
           ) : filteredLeads.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <Check className="w-12 h-12 text-green-500/30 mb-4" />

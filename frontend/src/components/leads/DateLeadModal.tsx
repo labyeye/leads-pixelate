@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Loader2, Users, Calendar as CalendarIcon } from "lucide-react";
+import { Users, Calendar as CalendarIcon } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,7 @@ import {
   getStatusLabel,
 } from "./statusConstants";
 import { LeadDetailPanel } from "./LeadDetailPanel";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 interface DateLeadModalProps {
   open: boolean;
@@ -206,9 +207,7 @@ export function DateLeadModal({
           {selectedLeadId ? (
             <div className="h-full bg-card overflow-hidden">
               {loadingLead ? (
-                <div className="h-full flex items-center justify-center p-8">
-                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                </div>
+                <ContentSkeleton />
               ) : selectedLead ? (
                 <LeadDetailPanel
                   lead={selectedLead}

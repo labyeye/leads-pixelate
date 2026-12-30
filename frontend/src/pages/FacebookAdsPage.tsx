@@ -45,6 +45,7 @@ import {
   MetaTable,
   MetaTableColumn,
 } from "@/lib/metaAdsShared";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const CTA_OPTIONS = [
   "LEARN_MORE",
@@ -394,9 +395,7 @@ export default function FacebookAdsPage() {
           </div>
 
           {loading ? (
-            <div className="flex justify-center py-16">
-              <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
-            </div>
+            <ContentSkeleton />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={ImageIcon}

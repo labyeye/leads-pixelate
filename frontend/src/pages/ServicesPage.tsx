@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const statusColors: Record<string, string> = {
   Pending: "bg-gray-100 text-gray-700 border-gray-400",
@@ -426,10 +427,7 @@ export default function ServicesPage() {
                 {loading ? (
                   <tr>
                     <td colSpan={9} className="text-center py-16">
-                      <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#024BAB]" />
-                      <p className="text-xs font-medium uppercase tracking-widest text-gray-400 mt-2">
-                        Loading...
-                      </p>
+                      <ContentSkeleton />
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (

@@ -17,6 +17,7 @@ import {
   serializeAttestation,
   toCreationOptions,
 } from "@/lib/webauthn";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const timeAgo = (iso: string) => {
   const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -266,7 +267,7 @@ export function PasskeyCard() {
     >
       <div className="space-y-2">
         {loading ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <ContentSkeleton rows={3} />
         ) : (
           list.map((p) => (
             <div
@@ -363,7 +364,7 @@ export function DevicesCard() {
     >
       <div className="space-y-2">
         {loading ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <ContentSkeleton rows={3} />
         ) : list.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             Devices appear here the next time you sign in.

@@ -6,10 +6,10 @@ import {
   PhoneCall,
   UserCheck,
   Briefcase,
-  Loader2,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const iconMap: Record<string, any> = {
   lead: Target,
@@ -60,9 +60,7 @@ export function RecentActivity() {
       </h3>
 
       {loading ? (
-        <div className="flex justify-center py-6">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <ContentSkeleton rows={3} />
       ) : activities.length === 0 ? (
         <div className="text-center py-6 text-sm text-muted-foreground">
           No recent activity found.

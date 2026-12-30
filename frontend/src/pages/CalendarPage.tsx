@@ -438,6 +438,9 @@ export default function CalendarPage() {
 
                   {}
                   <div className="space-y-1 overflow-hidden">
+                    {loading && isCurrentMonth && (
+                      <div className="h-3 w-3/4 rounded bg-slate-200 animate-pulse motion-reduce:animate-none" />
+                    )}
                     {dayLeads.slice(0, 4).map((lead, lIdx) => (
                       <div
                         key={lIdx}

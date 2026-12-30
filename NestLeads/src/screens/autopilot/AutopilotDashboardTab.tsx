@@ -39,6 +39,7 @@ import {
   SectionTitle,
 } from '../../components/autopilot/ui';
 import ReviewModal from '../../components/autopilot/ReviewModal';
+import Skeleton from '../../components/Skeleton';
 
 const CHART_WIDTH = Dimensions.get('window').width - 32 - 28 - 40;
 
@@ -133,9 +134,7 @@ export default function AutopilotDashboardTab({
   }
   if (!all && !status) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" color="#024BAB" />
-      </View>
+      <Skeleton variant="dashboard" rows={3} />
     );
   }
   if (status && status.onboarded === false && !all) {
@@ -513,7 +512,7 @@ export default function AutopilotDashboardTab({
         {/* queue */}
         <Text style={s.h2}>Queue</Text>
         {posts === null ? (
-          <ActivityIndicator color="#024BAB" style={{ marginVertical: 20 }} />
+          <Skeleton rows={3} flat />
         ) : queue.length ? (
           queue.map(renderPost)
         ) : (

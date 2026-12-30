@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   Alert,
   ScrollView,
@@ -25,6 +24,7 @@ import {
   contactTagsEnabled,
 } from '../constants/statusConstants';
 import UserAvatar from '../components/UserAvatar';
+import Skeleton from '../components/Skeleton';
 
 const PRIMARY = '#024BAB';
 const SECONDARY = '#FF751F';
@@ -257,9 +257,7 @@ export default function ScheduleScreen({ navigation }: any) {
       )}
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={PRIMARY} />
-        </View>
+        <Skeleton />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
@@ -630,7 +628,6 @@ const styles = StyleSheet.create({
     color: '#000',
     textTransform: 'uppercase',
   },
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
   monthNav: {
     flexDirection: 'row',

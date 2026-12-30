@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Modal, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, StyleSheet, Alert, Linking } from 'react-native';
+import { View, Text, Modal, TouchableOpacity, TextInput, ScrollView, StyleSheet, Alert, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from './Icon';
 import { whatsappAPI, documentsAPI, VaultDocument } from '../services/api';
 import { mappingFromNotes } from '../constants/whatsappTemplateLibrary';
+import Skeleton from './Skeleton';
 
 const BLUE = '#024BAB';
 const fieldText = (lead: any, key: string) =>
@@ -148,7 +149,7 @@ export default function SendWhatsAppModal({ lead, onClose }: { lead: any | null;
               <TextInput value={message} onChangeText={setMessage} multiline placeholder="Type your message" placeholderTextColor="#94a3b8" style={[s.input, { minHeight: 120, textAlignVertical: 'top' }]} />
             </>
           ) : templates === null ? (
-            <ActivityIndicator style={{ marginTop: 30 }} color={BLUE} />
+            <Skeleton />
           ) : templates.length === 0 ? (
             <Text style={s.hint}>No approved templates yet. Create one in WhatsApp Setup, or use a Message.</Text>
           ) : (

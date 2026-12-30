@@ -59,6 +59,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ContentSkeleton } from "@/components/ui/content-skeleton";
 
 const STATUSES = [
   "PENDING CONTACT",
@@ -1738,10 +1739,7 @@ export default function ReportsPage() {
                         {loading ? (
                           <tr>
                             <td colSpan={10} className="text-center py-16">
-                              <Loader2 className="w-8 h-8 animate-spin mx-auto text-black" />
-                              <p className="text-sm font-medium text-black mt-2 uppercase tracking-widest">
-                                Loading leads...
-                              </p>
+                              <ContentSkeleton />
                             </td>
                           </tr>
                         ) : leads.length === 0 ? (
@@ -2038,7 +2036,7 @@ export default function ReportsPage() {
                         {activityLoading ? (
                           <tr>
                             <td colSpan={9} className="text-center py-16">
-                              <Loader2 className="w-8 h-8 animate-spin mx-auto text-black" />
+                              <ContentSkeleton />
                             </td>
                           </tr>
                         ) : activityData.length === 0 ? (
@@ -2215,7 +2213,7 @@ export default function ReportsPage() {
                         {teamLoading ? (
                           <tr>
                             <td colSpan={9} className="text-center py-16">
-                              <Loader2 className="w-8 h-8 animate-spin mx-auto text-black" />
+                              <ContentSkeleton />
                             </td>
                           </tr>
                         ) : teamStats.length === 0 ? (

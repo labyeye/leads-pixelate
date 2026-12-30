@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   StatusBar,
   RefreshControl,
   Image,
@@ -25,6 +24,7 @@ import LeadsGeoMap from '../components/LeadsGeoMap';
 import MiniCalendar from '../components/MiniCalendar';
 import MyTasksCard from '../components/MyTasksCard';
 import { PieChart, LineChart } from 'react-native-gifted-charts';
+import Skeleton from '../components/Skeleton';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -191,9 +191,7 @@ export default function DashboardScreen({ navigation }: any) {
       />
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={PRIMARY} />
-        </View>
+        <Skeleton variant="dashboard" rows={3} />
       ) : (
         <ScrollView
           contentContainerStyle={[
@@ -716,8 +714,6 @@ const styles = StyleSheet.create({
   tabCountText: { fontSize: 10, fontWeight: '500', color: '#fff' },
   tabCountTextActive: { color: PRIMARY },
   tabDivider: { height: 2, backgroundColor: '#000' },
-
-  centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { padding: 14, gap: 0 },
 
   // Period selector
