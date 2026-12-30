@@ -10,6 +10,7 @@ const jpg = { mimeType: "image/jpeg" };
 
 // Vault doc replaces the template's saved header file.
 const docTpl = {
+  variableCount: 1,
   headerType: "DOCUMENT",
   headerMediaId: "old",
   headerMediaName: "old.pdf",

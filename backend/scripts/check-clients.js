@@ -172,7 +172,7 @@ async function main() {
   assert.strictEqual(res.statusCode, 404, "someone else's client is a 404");
 
   let delFilter = null;
-  Client.findOneAndDelete = async (f) => ((delFilter = f), null);
+  Client.findOneAndUpdate = async (f) => ((delFilter = f), null); // delete moves to the recycle bin
   ({ res } = await call(ctl.deleteClient, { params: { id: "abc" } }));
   assert.strictEqual(res.statusCode, 404);
   assert.strictEqual(String(delFilter.tenantId), String(user.tenantId));

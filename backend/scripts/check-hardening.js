@@ -40,7 +40,7 @@ const res = () => ({ code: 200, status(c) { this.code = c; return this; }, json(
   assert.ok(!(await g.refreshTokenMatches(b.raw, a.hash)), "another refresh token must not verify");
 
   // 5. protect(): stale tokenVersion and non-access scopes are refused
-  let dbUser = { _id: "u1", status: "active", tokenVersion: 1, tenantId: null };
+  let dbUser = { _id: "u1", status: "active", tokenVersion: 1, tenantId: null, termsVersion: require("../utils/terms").VERSION };
   stub("models/User.js", { findById: () => ({ select: async () => dbUser }) });
   stub("models/Tenant.js", {});
   delete require.cache[require.resolve("../middleware/auth.js")];

@@ -38,6 +38,7 @@ describe("WhatsApp navigation", () => {
       "Campaigns",
       "Logs",
       "Document Vault",
+      "Auto Funnels",
       "Setup",
     ]);
     expect(wa.children!.map((c) => c.href)).toEqual([
@@ -45,6 +46,7 @@ describe("WhatsApp navigation", () => {
       "/whatsapp/campaigns",
       "/whatsapp/logs",
       "/documents",
+      "/whatsapp/funnels",
       "/whatsapp/setup",
     ]);
     expect(getNavGroupsForRole("admin").map((g) => g.label)).not.toContain(
@@ -137,7 +139,8 @@ describe("AppSidebar WhatsApp dropdown", () => {
   it("collapsed rail jumps to the first page instead of a dead dropdown", () => {
     const { container } = renderAt("/");
     fireEvent.click(container.querySelector("aside > button") as HTMLElement); // collapse
-    fireEvent.click(screen.getByTitle("WhatsApp"));
+    // Tasks has a WhatsApp page too; the dropdown is the button.
+    fireEvent.click(container.querySelector('aside button[title="WhatsApp"]') as HTMLElement);
     expect(screen.getByTestId("where")).toHaveTextContent("/whatsapp/inbox");
   });
 });

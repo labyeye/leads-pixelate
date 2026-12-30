@@ -5,6 +5,7 @@ const User = require("../models/User");
 const Role = require("../models/Role");
 const Lead = require("../models/Lead");
 const logActivity = require("../utils/activityLogger");
+const { needSeat } = require("../utils/planLimits");
 
 // Resolves a roleId (from the Team page's role dropdown) to its tier, scoped
 // to the caller's tenant. Role catalog never contains "super_admin", so this
@@ -104,6 +105,8 @@ const createUser = asyncHandler(async (req, res) => {
   } else if (role) {
     resolvedRole = role;
   }
+
+  await needSeat(req, res);
 
   const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
   const count = await User.countDocuments(tenantFilter);
@@ -219,6 +222,7 @@ const updateUser = asyncHandler(async (req, res) => {
   }
   if (phone !== undefined) user.phone = phone;
   if (department !== undefined) user.department = department;
+  if (status === "active" && user.status !== "active") await needSeat(req, res);
   if (status) user.status = status;
   if (receiveAutoAssignedLeads !== undefined)
     user.receiveAutoAssignedLeads = receiveAutoAssignedLeads;

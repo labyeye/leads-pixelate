@@ -29,6 +29,7 @@ const { nextBatchAssignee } = require("../utils/leadAssignment");
 const { hasPermission } = require("../middleware/checkPermission");
 const { leadScope, seesOwnOnly, phoneKey } = require("../utils/leadAccess");
 const { leadScore } = require("../utils/leadScore");
+const { needLeadRoom } = require("../utils/planLimits");
 const optOut = require("../services/optOutService");
 
 // Fields a user without Leads "update" permission may still change: the status workflow.
@@ -265,6 +266,8 @@ const createLead = asyncHandler(async (req, res) => {
       });
     }
   }
+
+  await needLeadRoom(req, res);
 
   let resolvedLocation = location || "";
   let resolvedState = req.body.state || "";
@@ -1729,6 +1732,7 @@ const importLeads = asyncHandler(async (req, res) => {
     return true;
   });
   const duplicates = allDocs.length - docs.length;
+  if (docs.length) await needLeadRoom(req, res, docs.length);
   if (owners.length) docs.forEach((d, n) => (d.assignedTo = owners[n % owners.length]));
 
   const inserted = docs.length ? await Lead.insertMany(docs, { ordered: false }) : [];

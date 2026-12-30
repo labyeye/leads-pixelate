@@ -19,7 +19,7 @@ const log = require("../utils/logger").scope("Autopilot");
 const router = express.Router();
 router.use(protect, authorize("super_admin", "admin", "marketing_manager"));
 
-const RUN_COOLDOWN_MS = 10 * 1000; // TEMP local testing: restore to 10 * 60 * 1000
+const RUN_COOLDOWN_MS = 10 * 60 * 1000;
 const ANALYZE_COOLDOWN_MS = 60 * 1000;
 const HEX = /^#[0-9a-f]{6}$/i;
 const POSITIONS = ["bottom-right", "bottom-left", "top-right", "top-left"];

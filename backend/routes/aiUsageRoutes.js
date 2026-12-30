@@ -1,5 +1,5 @@
 // What the tenant has used of the AI features their plan includes, this calendar month,
-// next to the plan's limits. Read-only: the limits live in models/Subscription.js PLAN_LIMITS.
+// next to the plan's limits. Read-only: the limits come from utils/planLimits.js.
 const express = require("express");
 const asyncHandler = require("express-async-handler");
 const { protect } = require("../middleware/auth");
@@ -9,7 +9,7 @@ const SocialPost = require("../models/SocialPost");
 const CallLog = require("../models/CallLog");
 const Lead = require("../models/Lead");
 const User = require("../models/User");
-const { PLAN_LIMITS } = require("../models/Subscription");
+const { limitsOf } = require("../utils/planLimits");
 const svc = require("../services/autopilotService");
 
 const router = express.Router();
@@ -31,7 +31,7 @@ router.get(
     const resetsAt = new Date(
       Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1),
     );
-    const limits = PLAN_LIMITS[tenant.plan] || PLAN_LIMITS.trial;
+    const limits = limitsOf(tenant);
     const a = svc.effectiveAutopilot(tenant, now);
     const ent = svc.entitlement(a, now);
     const ap = svc.planLimits(a, now);

@@ -236,31 +236,20 @@ leadSchema.index({ tenantId: 1, createdAt: -1 });
 leadSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
 leadSchema.index({ tenantId: 1, source: 1 });
 leadSchema.index({ tenantId: 1, assignedTo: 1 });
-leadSchema.index(
-  { tenantId: 1, indiamartQueryId: 1 },
-  { sparse: true, unique: true },
-);
-leadSchema.index(
-  { tenantId: 1, tradeindiaQueryId: 1 },
-  { sparse: true, unique: true },
-);
-leadSchema.index(
-  { tenantId: 1, justdialLeadId: 1 },
-  { sparse: true, unique: true },
-);
-leadSchema.index(
-  { tenantId: 1, facebookLeadgenId: 1 },
-  { sparse: true, unique: true },
-);
+// One lead per outside id, per tenant. Partial, not sparse: with tenantId in the index, sparse still covers leads
+// that have no outside id, so a tenant's second hand-typed lead was refused as a duplicate.
+// Databases made before this change: node scripts/fix-lead-indexes.js
+const EXTERNAL_IDS = [
+  "indiamartQueryId",
+  "tradeindiaQueryId",
+  "justdialLeadId",
+  "facebookLeadgenId",
+  "googleAdsLeadId",
+  "linkedinLeadId",
+];
+for (const f of EXTERNAL_IDS)
+  leadSchema.index({ tenantId: 1, [f]: 1 }, { unique: true, partialFilterExpression: { [f]: { $gt: "" } } });
 leadSchema.index({ instagramDmMessageId: 1 }, { sparse: true, unique: true });
-leadSchema.index(
-  { tenantId: 1, googleAdsLeadId: 1 },
-  { sparse: true, unique: true },
-);
-leadSchema.index(
-  { tenantId: 1, linkedinLeadId: 1 },
-  { sparse: true, unique: true },
-);
 
 // Trashed leads are hidden from find/count/aggregate reads (lists, dashboards, reports). findOne /
 // findById are left alone on purpose so integration dedupe still sees trashed leads and doesn't
