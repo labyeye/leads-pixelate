@@ -6,6 +6,8 @@ const api = vi.hoisted(() => ({
   getStats: vi.fn(),
   getPosts: vi.fn(),
   getAccounts: vi.fn(),
+  getDisconnectedAccounts: vi.fn(),
+  reconnectAccount: vi.fn(),
   createPost: vi.fn(),
   updatePost: vi.fn(),
   importFromIntegration: vi.fn(),
@@ -47,6 +49,8 @@ beforeEach(() => {
   api.getPosts.mockResolvedValue({ data: [] });
   api.importFromIntegration.mockResolvedValue({ data: { connected: 0 } });
   api.createPost.mockResolvedValue({ data: {} });
+  api.getDisconnectedAccounts.mockResolvedValue({ data: [] });
+  api.reconnectAccount.mockResolvedValue({});
   api.getAccounts.mockResolvedValue({
     data: [{ _id: "yt1", platform: "youtube", accountName: "My Channel", accountId: "UC1", isActive: true }],
   });
@@ -87,5 +91,19 @@ describe("YouTube posts", () => {
     show("/social-planner/accounts");
     expect(await screen.findByText("My Channel")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Connect YouTube/ })).toBeEnabled();
+  });
+
+  it("syncs only when Sync is pressed and reconnects only on request", async () => {
+    api.getDisconnectedAccounts.mockResolvedValue({
+      data: [{ _id: "ig1", platform: "instagram", accountName: "@old", accountId: "9", isActive: false }],
+    });
+    show("/social-planner/accounts");
+    await screen.findByText("My Channel");
+    expect(api.importFromIntegration).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sync" }));
+    await waitFor(() => expect(api.importFromIntegration).toHaveBeenCalledTimes(1));
+    expect(api.reconnectAccount).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Reconnect @old"));
+    await waitFor(() => expect(api.reconnectAccount).toHaveBeenCalledWith("ig1"));
   });
 });

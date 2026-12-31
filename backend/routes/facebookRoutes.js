@@ -393,20 +393,6 @@ router.get(
       "integrations.facebook.oauthUserId": userId,
     });
 
-    // Same login also fills Social Media Planner → Connected Accounts, so nobody connects twice.
-    // Background: a failed import must not break the leads connection.
-    require("../controllers/socialController")
-      .savePagesAsSocialAccounts(
-        longLivedToken,
-        userId,
-        tenantId && tenantId !== "global" ? tenantId : null,
-      )
-      .catch((err) =>
-        log.error("Social accounts auto-import failed", {
-          message: err.message,
-        }),
-      );
-
     res.redirect(`${frontendBase}/integrations?fb_step=select_page`);
   }),
 );

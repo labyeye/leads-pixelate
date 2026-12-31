@@ -13,6 +13,7 @@ const {
   getAccounts,
   connectAccount,
   disconnectAccount,
+  reconnectAccount,
   getFacebookAuthUrl,
   facebookCallback,
   fetchFacebookPages,
@@ -68,6 +69,11 @@ router.delete(
   "/accounts/:id",
   authorize("super_admin", "admin", "marketing_manager"),
   disconnectAccount,
+);
+router.post(
+  "/accounts/:id/reconnect",
+  authorize("super_admin", "admin", "marketing_manager"),
+  reconnectAccount,
 );
 
 router.get("/auth/facebook", getFacebookAuthUrl);

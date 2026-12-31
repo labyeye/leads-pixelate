@@ -349,6 +349,7 @@ one.put(
       const own = await SocialAccount.find({
         _id: { $in: patch.accountIds },
         tenantId: tenant._id,
+        isActive: true,
         platform: { $in: svc.PLATFORMS }, // no YouTube: Autopilot also makes image posts
       })
         .select("_id")

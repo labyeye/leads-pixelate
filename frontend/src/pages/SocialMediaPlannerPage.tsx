@@ -2163,10 +2163,12 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-// Accounts come from the Facebook login on the Integrations page: on open (and on Refresh) we
-// import every page / Instagram account that login can reach, then list them as cards.
+// Accounts come from the Facebook login on the Integrations page, and only when someone presses Sync.
+// A disconnected account stays disconnected through every sync until it is reconnected here.
 function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [disconnected, setDisconnected] = useState<SocialAccount[]>([]);
+  const [reconnectingId, setReconnectingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState("");
@@ -2178,8 +2180,12 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
 
   const fetchAccounts = useCallback(async () => {
     try {
-      const res = await socialAPI.getAccounts();
-      setAccounts(res.data);
+      const [on, off] = await Promise.all([
+        socialAPI.getAccounts(),
+        socialAPI.getDisconnectedAccounts(),
+      ]);
+      setAccounts(on.data);
+      setDisconnected(off.data);
     } catch {
       toast({ title: "Failed to load accounts", variant: "destructive" });
     } finally {
@@ -2228,7 +2234,7 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
     toast({
       title: "Sync stopped",
       description:
-        "Accounts already fetched are kept. Press Refresh to run it again.",
+        "Accounts already fetched are kept. Press Sync to run it again.",
     });
   };
 
@@ -2256,10 +2262,22 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
     await fetchAccounts();
   };
 
-  // Show what's saved right away, then pull in anything new from Integrations.
   useEffect(() => {
-    fetchAccounts().then(sync);
-  }, [fetchAccounts, sync]);
+    fetchAccounts();
+  }, [fetchAccounts]);
+
+  const handleReconnect = async (id: string) => {
+    setReconnectingId(id);
+    try {
+      await socialAPI.reconnectAccount(id);
+      toast({ title: "Account reconnected" });
+      await fetchAccounts();
+    } catch {
+      toast({ title: "Failed to reconnect", variant: "destructive" });
+    } finally {
+      setReconnectingId(null);
+    }
+  };
 
   const handleDisconnect = async () => {
     if (!disconnectId) return;
@@ -2351,7 +2369,7 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
             <RefreshCw
               className={cn("w-4 h-4 mr-1", syncing && "animate-spin")}
             />
-            {syncing ? "Syncing…" : "Refresh"}
+            {syncing ? "Syncing…" : "Sync"}
           </Button>
         </div>
       </div>
@@ -2419,8 +2437,8 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
               <Globe className="w-8 h-8 text-muted-foreground/30" />
               <p className="text-sm text-muted-foreground max-w-sm">
                 {noFacebook
-                  ? "Connect Facebook on the Integrations page. Your pages and Instagram accounts will show up here automatically."
-                  : "No pages or Instagram accounts found for the connected Facebook login."}
+                  ? "Connect Facebook on the Integrations page, then press Sync here."
+                  : "No connected accounts. Press Sync to fetch pages and Instagram accounts from your Facebook login."}
               </p>
               <Button asChild size="sm" variant="outline">
                 <Link to="/integrations">Go to Integrations</Link>
@@ -2513,6 +2531,41 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
         </div>
       )}
 
+      {isAdmin && disconnected.length > 0 && (
+        <details className="mt-6">
+          <summary className="cursor-pointer text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Disconnected · {disconnected.length}
+          </summary>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Sync skips these accounts. Reconnect one to use it again.
+          </p>
+          <ul className="mt-2 divide-y divide-border rounded-xl border border-border bg-white">
+            {disconnected.map((acc) => (
+              <li
+                key={acc._id}
+                className="flex items-center justify-between gap-3 px-4 py-2"
+              >
+                <span className="min-w-0 truncate text-sm">
+                  {acc.accountName}{" "}
+                  <span className="text-xs text-muted-foreground">
+                    {acc.platform === "facebook" ? "Facebook" : "Instagram"}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label={`Reconnect ${acc.accountName}`}
+                  disabled={reconnectingId === acc._id}
+                  onClick={() => handleReconnect(acc._id)}
+                >
+                  Reconnect
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       <AlertDialog open={bulkOpen} onOpenChange={setBulkOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -2520,9 +2573,9 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
               Disconnect {selected.length} accounts?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Scheduled posts targeting these accounts will fail. Refresh brings
-              them back while the Integrations login can still reach them.
-              YouTube channels have to be connected again.
+              Scheduled posts targeting these accounts will fail. Sync will not
+              bring them back; use Reconnect under Disconnected. YouTube and
+              LinkedIn have to be connected again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2549,9 +2602,9 @@ function AccountsTab({ isAdmin, toast }: { isAdmin: boolean; toast: any }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Disconnect Account?</AlertDialogTitle>
             <AlertDialogDescription>
-              Scheduled posts targeting this account will fail. Refresh brings
-              it back while the Integrations login can still reach it. A YouTube
-              channel has to be connected again.
+              Scheduled posts targeting this account will fail. Sync will not
+              bring it back; use Reconnect under Disconnected. YouTube and
+              LinkedIn have to be connected again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

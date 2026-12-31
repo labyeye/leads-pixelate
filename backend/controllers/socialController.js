@@ -819,7 +819,10 @@ exports.runScheduledPosts = async () => {
 
 exports.getAccounts = asyncHandler(async (req, res) => {
   const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
-  const accounts = await SocialAccount.find(tenantFilter)
+  const accounts = await SocialAccount.find({
+    ...tenantFilter,
+    isActive: req.query.disconnected === "1" ? false : { $ne: false },
+  })
     .sort({ createdAt: -1 })
     .populate("connectedBy", "name")
     .select("-accessToken -userAccessToken");
@@ -875,8 +878,25 @@ exports.disconnectAccount = asyncHandler(async (req, res) => {
     throw new Error("Account not found");
   }
 
-  await account.deleteOne();
+  // Sync would re-create a deleted Facebook/Instagram row, so it stays as inactive until someone reconnects it.
+  // YouTube and LinkedIn only come back through their own login.
+  if (["facebook", "instagram"].includes(account.platform))
+    await SocialAccount.updateOne({ _id: account._id }, { $set: { isActive: false } });
+  else await account.deleteOne();
   res.json({ success: true, message: "Account disconnected" });
+});
+
+exports.reconnectAccount = asyncHandler(async (req, res) => {
+  const tenantFilter = req.user.tenantId ? { tenantId: req.user.tenantId } : {};
+  const account = await SocialAccount.findOneAndUpdate(
+    { _id: req.params.id, ...tenantFilter },
+    { $set: { isActive: true } },
+  );
+  if (!account) {
+    res.status(404);
+    throw new Error("Account not found");
+  }
+  res.json({ success: true, message: "Account reconnected" });
 });
 
 exports.getLinkedInAuthUrl = asyncHandler(async (req, res) => {
@@ -1131,7 +1151,8 @@ async function savePagesAsSocialAccounts(
       });
     }
 
-    await SocialAccount.findOneAndUpdate(
+    // isActive only on insert: a sync must not bring back an account the user disconnected.
+    const saved = await SocialAccount.findOneAndUpdate(
       { platform: "facebook", accountId: page.id, tenantId: tenantId || null },
       {
         accountName: page.name,
@@ -1139,23 +1160,23 @@ async function savePagesAsSocialAccounts(
         profilePicture: page.picture?.data?.url || "",
         instagramBusinessAccountId: igId,
         userAccessToken: finalUserToken,
-        isActive: true,
+        $setOnInsert: { isActive: true },
         connectedBy: userId,
         tenantId: tenantId || null,
       },
       { upsert: true, new: true },
     );
-    savedCount++;
+    if (saved.isActive) savedCount++;
 
     if (igId) {
-      await saveInstagramAccount(
+      const ig = await saveInstagramAccount(
         igId,
         page.access_token,
         page.name,
         userId,
         tenantId,
       );
-      savedCount++;
+      if (ig.isActive) savedCount++;
     }
   }
 
@@ -1248,13 +1269,13 @@ async function saveInstagramAccount(
     } catch (_) {}
   }
 
-  await SocialAccount.findOneAndUpdate(
+  return SocialAccount.findOneAndUpdate(
     { platform: "instagram", accountId: igId, tenantId: tenantId || null },
     {
       accountName: igName,
       accessToken: pageToken,
       profilePicture: igPicture,
-      isActive: true,
+      $setOnInsert: { isActive: true },
       connectedBy: userId,
       tenantId: tenantId || null,
     },

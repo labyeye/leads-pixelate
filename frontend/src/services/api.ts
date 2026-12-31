@@ -2064,6 +2064,15 @@ export const socialAPI = {
       method: "POST",
       body: JSON.stringify({ userToken }),
     }),
+  getDisconnectedAccounts: () =>
+    request<{ success: boolean; count: number; data: any[] }>(
+      "/social/accounts?disconnected=1",
+    ),
+  reconnectAccount: (id: string) =>
+    request<{ success: boolean; message: string }>(
+      `/social/accounts/${id}/reconnect`,
+      { method: "POST" },
+    ),
   importFromIntegration: (signal?: AbortSignal) =>
     request<{ success: boolean; data: { connected: number } }>(
       "/social/accounts/import-from-integration",
