@@ -69,9 +69,10 @@ export function FacebookWizard({
 
   const [pages, setPages] = useState<FbPage[]>([]);
   const [pagesLoading, setPagesLoading] = useState(false);
-  const [selectedPage, setSelectedPage] = useState<FbPage | null>(null);
+  const [selectedPages, setSelectedPages] = useState<FbPage[]>([]);
 
-  const [forms, setForms] = useState<FbForm[]>([]);
+  // No entry for a page means its forms have not loaded (or failed to load).
+  const [formsByPage, setFormsByPage] = useState<Record<string, FbForm[]>>({});
   const [formsLoading, setFormsLoading] = useState(false);
   const [selectedFormIds, setSelectedFormIds] = useState<Set<string>>(
     new Set(),
@@ -116,7 +117,11 @@ export function FacebookWizard({
   const [savingFilter, setSavingFilter] = useState(false);
 
   useEffect(() => {
-    if (step === "select_page") loadPages();
+    if (step === "select_page") {
+      loadPages();
+      loadConnectedPages();
+    }
+    if (step === "select_forms") loadForms();
   }, [step]);
 
   useEffect(() => {
@@ -127,10 +132,6 @@ export function FacebookWizard({
         .catch(() => {});
     }
   }, [step]);
-
-  useEffect(() => {
-    if (selectedPage) loadForms(selectedPage.id);
-  }, [selectedPage]);
 
   useEffect(() => {
     if (step === "done") {
@@ -211,22 +212,35 @@ export function FacebookWizard({
     }
   };
 
-  const loadForms = async (pageId: string) => {
+  const loadForms = async () => {
     setFormsLoading(true);
-    setForms([]);
-    try {
-      const res = await facebookAPI.getForms(pageId);
-      setForms(res.data);
-    } catch (err: unknown) {
+    const loaded: Record<string, FbForm[]> = {};
+    const failed: string[] = [];
+    await Promise.all(
+      selectedPages.map(async (page) => {
+        try {
+          loaded[page.id] = (await facebookAPI.getForms(page.id)).data;
+        } catch {
+          failed.push(page.name);
+        }
+      }),
+    );
+    setFormsByPage(loaded);
+    setFormsLoading(false);
+    if (failed.length)
       toast({
         title: "Could not load forms",
-        description: (err as Error).message,
+        description: failed.join(", "),
         variant: "destructive",
       });
-    } finally {
-      setFormsLoading(false);
-    }
   };
+
+  const togglePage = (page: FbPage) =>
+    setSelectedPages((prev) =>
+      prev.some((p) => p.id === page.id)
+        ? prev.filter((p) => p.id !== page.id)
+        : [...prev, page],
+    );
 
   const handleLoginWithFacebook = async () => {
     setOauthLoading(true);
@@ -246,10 +260,10 @@ export function FacebookWizard({
   };
 
   const handleNextFromPage = () => {
-    if (!selectedPage) {
+    if (!selectedPages.length) {
       toast({
         title: "Select a Page",
-        description: "Please choose the Facebook Page your ads run from.",
+        description: "Please choose the Facebook Pages your ads run from.",
       });
       return;
     }
@@ -257,32 +271,48 @@ export function FacebookWizard({
   };
 
   const handleConnect = async () => {
-    if (!selectedPage) return;
+    if (!formsChosen) return;
     setConnecting(true);
-    try {
-      const formIds = allForms ? [] : [...selectedFormIds];
-      await facebookAPI.connectPage(
-        selectedPage.id,
-        formIds,
-        allowedStates,
-        "",
-        { assigneeIds, assignBatchSize },
-      );
-      setStep("done");
-      onConnected();
+    const connected: FbPage[] = [];
+    const failed: FbPage[] = [];
+    let error = "";
+    for (const page of selectedPages) {
+      try {
+        const formIds = allForms
+          ? []
+          : formsByPage[page.id]
+              .map((f) => f.id)
+              .filter((id) => selectedFormIds.has(id));
+        await facebookAPI.connectPage(page.id, formIds, allowedStates, "", {
+          assigneeIds,
+          assignBatchSize,
+        });
+        connected.push(page);
+      } catch (err: unknown) {
+        failed.push(page);
+        error = (err as Error).message;
+      }
+    }
+    setConnecting(false);
+    const names = (list: FbPage[]) => list.map((p) => p.name).join(", ");
+    if (connected.length) onConnected();
+    if (failed.length) {
+      // Stay here with only the failed pages, so pressing Connect again retries just those.
+      setSelectedPages(failed);
       toast({
-        title: "Facebook connected!",
-        description: `${selectedPage.name} is now syncing leads.`,
-      });
-    } catch (err: unknown) {
-      toast({
-        title: "Connection failed",
-        description: (err as Error).message,
+        title: connected.length
+          ? "Some pages could not be connected"
+          : "Connection failed",
+        description: `${names(failed)}: ${error}`,
         variant: "destructive",
       });
-    } finally {
-      setConnecting(false);
+      return;
     }
+    setStep("done");
+    toast({
+      title: "Facebook connected!",
+      description: `${names(connected)} now syncing leads.`,
+    });
   };
 
   const toggleForm = (id: string) => {
@@ -298,6 +328,21 @@ export function FacebookWizard({
   };
 
   const currentStepIdx = stepIndex(step);
+
+  // An empty form list means "all forms" on the server, so when picking specific forms every page needs its own pick.
+  const pagesWithoutForm = allForms
+    ? []
+    : selectedPages.filter((p) => {
+        const forms = formsByPage[p.id];
+        return (
+          !forms ||
+          (forms.length > 0 && !forms.some((f) => selectedFormIds.has(f.id)))
+        );
+      });
+  const formsChosen =
+    selectedPages.length > 0 &&
+    pagesWithoutForm.length === 0 &&
+    (allForms || (!formsLoading && selectedFormIds.size > 0));
 
   return (
     <div className="flex flex-col h-full">
@@ -499,7 +544,7 @@ export function FacebookWizard({
 
             <p className="text-xs text-center text-muted-foreground">
               You'll be redirected to Facebook. After approving, you'll come
-              back here to pick your Page.
+              back here to pick your Pages.
             </p>
           </div>
         )}
@@ -508,11 +553,12 @@ export function FacebookWizard({
           <div className="max-w-2xl mx-auto space-y-4">
             <div>
               <h3 className="font-display font-medium text-xl text-black mb-1">
-                Which Facebook Page runs your Lead Ads?
+                Which Facebook Pages run your Lead Ads?
               </h3>
               <p className="text-sm text-muted-foreground">
-                Select the Page your ads are connected to. Only pages you manage
-                are shown.
+                Select one or more Pages. Page missing? Log in with Facebook
+                again, choose "Edit previous settings" there and tick every
+                Page.
               </p>
             </div>
 
@@ -543,11 +589,17 @@ export function FacebookWizard({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {pages.map((page) => {
-                  const isSelected = selectedPage?.id === page.id;
+                  const isSelected = selectedPages.some(
+                    (p) => p.id === page.id,
+                  );
+                  const alreadyConnected = connectedPages.some(
+                    (p) => p.pageId === page.id,
+                  );
                   return (
                     <button
                       key={page.id}
-                      onClick={() => setSelectedPage(page)}
+                      aria-pressed={isSelected}
+                      onClick={() => togglePage(page)}
                       className={cn(
                         "border-2 border-black p-4 flex items-center gap-3 text-left transition-all w-full",
                         isSelected
@@ -587,6 +639,12 @@ export function FacebookWizard({
                             Instagram: @{page.instagramUsername}
                           </p>
                         )}
+                        {alreadyConnected && (
+                          <p className="text-[11px] text-[#16A34A] font-medium">
+                            Already connected
+                            {isSelected && " (its settings will be replaced)"}
+                          </p>
+                        )}
                       </div>
                       {isSelected && (
                         <div className="w-6 h-6 bg-[#1877F2] border-2 border-black flex items-center justify-center shrink-0">
@@ -599,26 +657,31 @@ export function FacebookWizard({
               </div>
             )}
 
-            {selectedPage && (
+            {selectedPages.length > 0 && (
               <div className="border-2 border-[#00C48C] bg-[#F0FDF4] p-3 nb-shadow-green flex items-center gap-2">
                 <Check className="w-4 h-4 text-[#00C48C] shrink-0" />
                 <p className="text-sm font-medium text-black">
-                  Selected:{" "}
-                  <span className="text-[#16A34A]">{selectedPage.name}</span>
+                  Selected ({selectedPages.length}):{" "}
+                  <span className="text-[#16A34A]">
+                    {selectedPages.map((p) => p.name).join(", ")}
+                  </span>
                 </p>
               </div>
             )}
           </div>
         )}
 
-        {step === "select_forms" && selectedPage && (
+        {step === "select_forms" && selectedPages.length > 0 && (
           <div className="max-w-2xl mx-auto space-y-4">
             <div>
               <h3 className="font-display font-medium text-xl text-black mb-1">
                 Which Lead Forms should we capture?
               </h3>
               <p className="text-sm text-muted-foreground">
-                Forms from <strong>{selectedPage.name}</strong>. Leads from
+                Forms from {" "}
+                <strong>
+                  {selectedPages.map((p) => p.name).join(", ")}
+                </strong>. Leads from
                 these forms will appear in NestLeads instantly.
               </p>
             </div>
@@ -670,11 +733,20 @@ export function FacebookWizard({
                     />
                   ))}
                 </div>
-              ) : forms.length === 0 ? (
+              ) : selectedPages.map((page) => {
+                  const forms = formsByPage[page.id] || [];
+                  return (
+                    <div key={page.id} className="space-y-2">
+                      {selectedPages.length > 1 && (
+                        <p className="pt-2 text-sm font-medium text-black">
+                          {page.name}
+                        </p>
+                      )}
+                      {forms.length === 0 ? (
                 <div className="border-2 border-black p-5 text-center bg-white">
                   <FileText className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
                   <p className="text-sm font-medium text-muted-foreground">
-                    No Lead Forms found on this Page
+                    No Lead Forms found on {page.name}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     Create a Lead Ad on Facebook first, then come back.
@@ -729,13 +801,18 @@ export function FacebookWizard({
                   );
                 })
               )}
+                    </div>
+                  );
+                })}
             </div>
 
-            {!allForms && selectedFormIds.size === 0 && forms.length > 0 && (
+            {!formsLoading && pagesWithoutForm.length > 0 && (
               <div className="border-2 border-[#EF4444] bg-[#FEF2F2] p-3 flex items-center gap-2 text-sm">
                 <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0" />
                 <span className="font-medium text-black">
-                  Select at least one form, or choose "All forms"
+                  Select at least one form for{" "}
+                  {pagesWithoutForm.map((p) => p.name).join(", ")}, or choose
+                  "All forms"
                 </span>
               </div>
             )}
@@ -1099,14 +1176,14 @@ export function FacebookWizard({
             {/* Add another page */}
             <button
               onClick={() => {
-                setSelectedPage(null);
+                setSelectedPages([]);
                 setSelectedFormIds(new Set());
                 setAllForms(true);
                 setStep("select_page");
               }}
               className="nb-btn w-full bg-white text-black py-3 text-sm font-medium flex items-center justify-center gap-2 border-2 border-black hover:bg-[#EFF6FF]"
             >
-              <Plus className="w-4 h-4" /> Add Another Page
+              <Plus className="w-4 h-4" /> Add More Pages
             </button>
 
             <div className="grid grid-cols-2 gap-3 text-left">
@@ -1183,10 +1260,10 @@ export function FacebookWizard({
         {step === "select_page" && (
           <button
             onClick={handleNextFromPage}
-            disabled={!selectedPage}
+            disabled={!selectedPages.length}
             className={cn(
               "nb-btn px-6 py-2.5 text-sm font-medium flex items-center gap-2",
-              selectedPage
+              selectedPages.length
                 ? "bg-[#1877F2] text-white"
                 : "bg-[#E5E7EB] text-muted-foreground cursor-not-allowed",
             )}
@@ -1198,10 +1275,10 @@ export function FacebookWizard({
         {step === "select_forms" && (
           <button
             onClick={handleConnect}
-            disabled={connecting || (!allForms && selectedFormIds.size === 0)}
+            disabled={connecting || !formsChosen}
             className={cn(
               "nb-btn px-6 py-2.5 text-sm font-medium flex items-center gap-2",
-              !connecting && (allForms || selectedFormIds.size > 0)
+              !connecting && formsChosen
                 ? "bg-[#00C48C] text-black"
                 : "bg-[#E5E7EB] text-muted-foreground cursor-not-allowed",
             )}

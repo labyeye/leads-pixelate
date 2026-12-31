@@ -546,7 +546,13 @@ router.post(
       pageToken,
     );
 
+    const existingPage = tenant.integrations.facebook.pages?.find(
+      (p) => p.pageId === pageId,
+    );
+
     const pageEntry = {
+      // The entry is replaced as a whole below: keep the auto-reply setting, which this request does not carry.
+      ...(existingPage && { autoReply: existingPage.toObject().autoReply }),
       pageId,
       pageName,
       accessToken: pageToken,
@@ -559,10 +565,6 @@ router.post(
       webhookVerified: subscribed,
       connectedAt: new Date(),
     };
-
-    const existingPage = tenant.integrations.facebook.pages?.find(
-      (p) => p.pageId === pageId,
-    );
 
     if (existingPage) {
       await Tenant.findOneAndUpdate(
