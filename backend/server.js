@@ -219,6 +219,7 @@ app.use(tele.middleware);
 app.use("/api/telemetry", tele.ingest);
 app.use("/api/crm/metrics", tele.metrics);
 app.use("/api/crm/adoption", tele.guard, require("./utils/adoption").router);
+app.use("/api/crm/insights", tele.guard, require("./utils/usageInsights")(require("./utils/crmReportConfig")));
 app.use("/api/crm/accounts", require("./utils/crmAccounts")("NESTLEADS_SECRET", require("./utils/crmAdapter")));
 
 {

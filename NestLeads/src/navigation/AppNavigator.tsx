@@ -494,7 +494,11 @@ const tb = StyleSheet.create({
 
 export default function AppNavigator() {
   return (
-    <NavigationContainer ref={navigationRef} onStateChange={trackNavState}>
+    <NavigationContainer
+      ref={navigationRef}
+      onReady={() => trackNavState(navigationRef.getRootState())}
+      onStateChange={trackNavState}
+    >
       <Tab.Navigator
         tabBar={props => <CustomTabBar {...props} />}
         screenOptions={{ headerShown: false }}
